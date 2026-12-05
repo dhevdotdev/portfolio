@@ -192,10 +192,6 @@ export function useRepoFeed(snapshot: RepoSnapshot): { repos: Repo[]; source: Re
   return { repos, source };
 }
 
-export function useRepos(snapshot: RepoSnapshot): Repo[] {
-  return useRepoFeed(snapshot).repos;
-}
-
 const monthYear = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric" });
 
 export function formatPushed(iso: string): string {
@@ -274,29 +270,31 @@ export function CopyCommand({ command }: { command: string }) {
 }
 
 /**
- * The accepted hero: prompt, two-line name with a block cursor, tagline, meta line with the
+ * The accepted hero: optional prompt, two-line name with a block cursor, tagline, meta line with the
  * live local time, the ssh command as the main action, then the resume and email links.
- * Each direction styles these class names inside its own root.
+ * Styled once in base.css, so it is the same in every variant.
  */
-export function Hero({ data }: { data: PortfolioData }) {
+export function Hero({ data, prompt = true }: { data: PortfolioData; prompt?: boolean }) {
   const { identity } = data;
   const time = useHomeTime();
   const [first, ...rest] = identity.name.split(" ");
   const last = rest.join(" ");
   const longest = Math.max(first.length, last.length);
   const host = identity.domain.split(".").pop();
-  const resumePath = identity.resume_url ? new URL(identity.resume_url).pathname : "/resume.pdf";
+  const resume = resumePath(identity);
   const nameStyle: CSSVars = { "--name-len": longest };
 
   return (
     <section className="hero" id="top">
-      <p className="hero-prompt" aria-hidden="true">
-        <span className="hero-user">{identity.handle}</span>
-        <span className="hero-at">@</span>
-        <span className="hero-host">{host}</span>
-        <span className="hero-at">:~$ </span>
-        <span className="hero-cmd">whoami</span>
-      </p>
+      {prompt && (
+        <p className="hero-prompt" aria-hidden="true">
+          <span className="hero-user">{identity.handle}</span>
+          <span className="hero-at">@</span>
+          <span className="hero-host">{host}</span>
+          <span className="hero-at">:~$ </span>
+          <span className="hero-cmd">whoami</span>
+        </p>
+      )}
 
       <h1 className="hero-name" style={nameStyle}>
         <span className="hero-line">{first}</span>{" "}
@@ -321,8 +319,8 @@ export function Hero({ data }: { data: PortfolioData }) {
 
       <div className="hero-actions">
         <CopyCommand command={`ssh ssh.${identity.domain}`} />
-        <a className="hero-link" href={resumePath}>
-          {resumePath.replace(/^\//, "")}
+        <a className="hero-link" href={resume}>
+          {resume.replace(/^\//, "")}
         </a>
         <a className="hero-link" href={`mailto:${identity.email}`}>
           {identity.email}
@@ -331,4 +329,84 @@ export function Hero({ data }: { data: PortfolioData }) {
       <p className="hero-note">This site also runs in your terminal.</p>
     </section>
   );
+}
+
+export function slug(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+export function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** True when the text names the skill as a whole word. Two-letter names such as Go match case. */
+export function mentions(text: string, skill: string): boolean {
+  const flags = skill.length <= 2 ? "" : "i";
+  return new RegExp(`(^|[^A-Za-z0-9])${escapeRegExp(skill)}(?![A-Za-z0-9])`, flags).test(text);
+}
+
+/** The skills from data/skills.json that a piece of text names, in the order the data lists them. */
+export function skillsIn(text: string, skills: Skills): string[] {
+  return skills.groups.flatMap((g) => g.items).filter((s) => mentions(text, s));
+}
+
+export function resumePath(identity: PortfolioData["identity"]): string {
+  return identity.resume_url ? new URL(identity.resume_url).pathname : "/resume.pdf";
+}
+
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+/**
+ * A date from the data ("Jun 2024", "2020", "Present") as a month count, so ranges compare.
+ * A bare year means January at the start of a range and December at its end.
+ */
+export function monthNumber(text: string, edge: "start" | "end"): number {
+  const found = /(?:([A-Za-z]{3})[A-Za-z]*\s+)?(\d{4})/.exec(text);
+  if (!found) return Number.POSITIVE_INFINITY;
+  const month = found[1] ? MONTHS.indexOf(found[1].toLowerCase()) : edge === "start" ? 0 : 11;
+  return Number(found[2]) * 12 + Math.max(0, month);
+}
+
+const dayMonthYear = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
+/** One sentence on where the repository list came from. */
+export function describeSource(source: RepoSource, snapshot: RepoSnapshot): string {
+  if (source.kind === "live") return `Live from the GitHub API, answered in ${source.ms} ms.`;
+  const saved = `Saved copy from ${dayMonthYear.format(new Date(snapshot.fetched_at))}`;
+  return source.kind === "checking" ? `${saved}. Asking GitHub for a newer one.` : `${saved}. ${source.reason}.`;
+}
+
+export function starLabel(count: number): string {
+  return `${count} ${count === 1 ? "star" : "stars"}`;
+}
+
+/** The id of the section nearest the top of the viewport, for marking it in a nav. */
+export function useActiveSection(ids: readonly string[]): string {
+  const [active, setActive] = useState(ids[0] ?? "");
+  const key = ids.join(" ");
+  useEffect(() => {
+    const list = key.split(" ");
+    function update() {
+      const line = window.innerHeight * 0.35;
+      let current = list[0] ?? "";
+      for (const id of list) {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top <= line) current = id;
+      }
+      // At the very bottom the last section may never reach the line, so it wins outright.
+      const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      setActive(atEnd ? (list[list.length - 1] ?? current) : current);
+    }
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [key]);
+  return active;
 }

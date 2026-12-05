@@ -1,0 +1,315 @@
+/*
+ * Shared by every variant: tokens and the accepted hero.
+ * Catppuccin Mocha, the palette the SSH app uses (ssh/internal/theme/theme.go), kept in hex to match it.
+ */
+.v {
+  --base: #1e1e2e;
+  --mantle: #181825;
+  --crust: #11111b;
+  --surface0: #313244;
+  --surface1: #45475a;
+  --overlay1: #7f849c;
+  --overlay2: #9399b2;
+  --subtext0: #a6adc8;
+  --subtext1: #bac2de;
+  --text: #cdd6f4;
+  --peach: #fab387;
+  --green: #a6e3a1;
+  --blue: #89b4fa;
+
+  --font-mono: var(--v-mono), ui-monospace, "SF Mono", Menlo, monospace;
+  --font-sans: var(--v-sans), ui-sans-serif, system-ui, sans-serif;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+  --gutter: clamp(1rem, 0.25rem + 3.2vw, 2rem);
+  --content: 80rem;
+  /* Mono text runs wide, so its sizes sit a step under the sans sizes beside them. */
+  --text-mono-s: 0.75rem;
+  --text-mono: 0.8125rem;
+  --text-ui: 0.9375rem;
+  --text-body: 1.0625rem;
+
+  color-scheme: dark;
+  min-height: 100svh;
+  background: var(--base);
+  color: var(--subtext0);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: 1.6;
+}
+
+body:has(.v) {
+  background: #1e1e2e;
+}
+
+.v ::selection {
+  background: var(--peach);
+  color: var(--crust);
+}
+
+.v :focus-visible {
+  outline: 2px solid var(--peach);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
+.v :where(h1, h2, h3, h4, p, ul, dl, dd) {
+  margin: 0;
+}
+
+.v :where(ul) {
+  padding: 0;
+  list-style: none;
+}
+
+.v-visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.v-wrap {
+  inline-size: min(100% - var(--gutter) * 2, var(--content));
+  margin-inline: auto;
+}
+
+/* Hero: the accepted layout and voice. */
+.v .hero {
+  padding-block: clamp(4.5rem, 2rem + 10vh, 9rem) clamp(2.5rem, 1.5rem + 4vh, 4rem);
+}
+
+.v .hero-prompt {
+  margin-block-end: 1.25rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  line-height: 1;
+}
+
+.v .hero-user { color: var(--green); }
+.v .hero-host { color: var(--blue); }
+.v .hero-at { color: var(--subtext0); }
+.v .hero-cmd { color: var(--subtext1); }
+
+.v .hero-name {
+  font-family: var(--font-mono);
+  font-size: clamp(2.5rem, 0.5rem + 10.4vw, 7rem);
+  font-weight: 700;
+  font-stretch: 112.5%;
+  line-height: 0.92;
+  letter-spacing: -0.045em;
+  color: var(--text);
+  text-wrap: nowrap;
+}
+
+.v .hero-line {
+  display: block;
+}
+
+.v .hero-cursor {
+  display: inline-block;
+  inline-size: 0.09em;
+  block-size: 0.72em;
+  margin-inline-start: 0.06em;
+  translate: 0 0.04em;
+  background: var(--peach);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .v .hero-cursor {
+    /* Four blinks on arrival, then the cursor holds: nothing on the page blinks past five seconds. */
+    animation: v-blink 1.1s step-end 4;
+  }
+}
+
+@keyframes v-blink {
+  50% { opacity: 0; }
+}
+
+.v .hero-lead {
+  max-inline-size: 34ch;
+  margin-block-start: 2rem;
+  font-size: clamp(1.3125rem, 1.2rem + 0.5vw, 1.5rem);
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: var(--subtext1);
+}
+
+.v .hero-meta {
+  margin-block-start: 1rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  line-height: 1.7;
+  color: var(--subtext0);
+}
+
+.v .hero-sep { color: var(--overlay1); }
+.v .hero-time { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.v .hero-time[data-pending] { visibility: hidden; }
+
+.v .hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  margin-block-start: 2.5rem;
+}
+
+.v .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  block-size: 2.75rem;
+  padding-inline: 1rem 0.375rem;
+  border: 1px solid var(--surface1);
+  border-radius: 0.5rem;
+  background: var(--mantle);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.v .chip-dollar { color: var(--overlay2); }
+
+.v .chip-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-inline-size: 4.75rem;
+  block-size: 2rem;
+  padding-inline: 0.625rem;
+  border-radius: 0.3125rem;
+  background: var(--surface0);
+  color: var(--subtext1);
+  font-size: var(--text-mono-s);
+}
+
+.v .chip-badge svg {
+  flex: none;
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+}
+
+.v .chip[data-copied] .chip-badge {
+  background: color-mix(in oklch, var(--green) 16%, transparent);
+  color: var(--green);
+}
+
+.v .chip:active { transform: scale(0.97); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .v .chip {
+    transition: transform 160ms var(--ease-out), border-color 150ms ease;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .v .chip:hover { border-color: var(--peach); }
+  .v .chip:hover .chip-badge { color: var(--text); }
+}
+
+.v .hero-link {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  color: var(--blue);
+  text-decoration-line: underline;
+  text-decoration-color: var(--surface1);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.35em;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .v .hero-link:hover { text-decoration-color: var(--blue); }
+}
+
+/* Text links keep their size on the page and take touches from a taller area around them. */
+.v .hero-link,
+.v-links a {
+  position: relative;
+}
+
+.v .hero-link::after,
+.v-links a::after {
+  content: "";
+  position: absolute;
+  inset: -0.75rem -0.375rem;
+}
+
+.v .hero-note {
+  margin-block-start: 0.75rem;
+  font-size: var(--text-ui);
+  color: var(--subtext0);
+}
+
+
+/* Pieces every variant shares below the hero. */
+.v [tabindex="-1"]:focus {
+  outline: none;
+}
+
+.v :where(section[id], article[id]) {
+  scroll-margin-block-start: var(--anchor-offset, 1.5rem);
+}
+
+.v :where(table) {
+  border-collapse: collapse;
+}
+
+.v :where(th) {
+  font-weight: inherit;
+  text-align: start;
+}
+
+.v :where(a) {
+  color: inherit;
+}
+
+.v-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.75rem;
+}
+
+.v-links a {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  color: var(--subtext1);
+  text-decoration-line: underline;
+  text-decoration-color: var(--surface1);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.35em;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .v-links a:hover {
+    color: var(--text);
+    text-decoration-color: var(--peach);
+  }
+}
+
+/* Display type below the hero speaks in the name's voice. */
+.v-display {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-stretch: 112.5%;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: var(--text);
+}
+
+/* Inline text links keep their size and take touches from a taller area around them. */
+.v :is(.vr-used, .vr-more, .vr-what, .vr-table tbody th, .vg-used, .vg-what, .vp-what, .vp-repo-list li) > a,
+.v :is(.vg-repo, .vg-notable-title a, .vp-small h3 a) {
+  position: relative;
+}
+
+.v :is(.vr-used, .vr-more, .vr-what, .vr-table tbody th, .vg-used, .vg-what, .vp-what, .vp-repo-list li) > a::after,
+.v :is(.vg-repo, .vg-notable-title a, .vp-small h3 a)::after {
+  content: "";
+  position: absolute;
+  inset: -0.625rem -0.25rem;
+}

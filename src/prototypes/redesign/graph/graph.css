@@ -1,0 +1,369 @@
+/*
+ * Variant: Graph. One column, and one line down it. The line is a commit graph:
+ * peach for the main line, blue for a branch that forks and merges back.
+ */
+.vg {
+  --rail: clamp(2.5rem, 1.5rem + 4vw, 5.5rem);
+  --lane0: 0.5rem;
+  --lane1: calc(var(--rail) - 1.25rem);
+  --line: 2px;
+  --dot: 0.875rem;
+  /* Where a row's dot sits: level with its first line of text. */
+  --dot-y: 0.5rem;
+  padding-block-end: 8rem;
+}
+
+.vg-search {
+  display: flex;
+  justify-content: flex-end;
+  block-size: 0;
+  translate: 0 1rem;
+}
+
+.vg main > section {
+  padding-block: clamp(3rem, 2rem + 5vw, 6.5rem) 0;
+}
+
+.vg-heading {
+  margin-block-end: clamp(2rem, 1.5rem + 2vw, 3.5rem);
+  font-family: var(--font-mono);
+  font-size: clamp(2rem, 1rem + 4.4vw, 4.75rem);
+  font-weight: 700;
+  font-stretch: 112.5%;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  color: var(--text);
+}
+
+/* About: no heading, the first paragraph is the statement. */
+.vg main > .vg-about {
+  padding-block-start: clamp(1rem, 3vw, 3rem);
+}
+
+.vg-lede {
+  max-inline-size: 26em;
+  font-size: clamp(1.5rem, 1rem + 2.2vw, 2.75rem);
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.vg-prose {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1.5rem clamp(1.5rem, 3vw, 3.5rem);
+  margin-block-start: clamp(2rem, 4vw, 3.5rem);
+  color: var(--subtext1);
+}
+
+/* The graph. Each row draws its own stretch of the line, so rows of any height join up. */
+.vg-graph {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vg-commit {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, 1fr);
+}
+
+.vg-rail {
+  position: relative;
+}
+
+/* The main line. */
+.vg-rail::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(var(--lane0) - var(--line) / 2);
+  inline-size: var(--line);
+  background: var(--peach);
+}
+
+.vg-commit:first-child > .vg-rail::before {
+  inset-block-start: var(--dot-y);
+}
+
+.vg-commit:last-child > .vg-rail::before {
+  inset-block-end: auto;
+  block-size: var(--dot-y);
+}
+
+/* The dot. */
+.vg-rail::after {
+  content: "";
+  position: absolute;
+  inset-block-start: calc(var(--dot-y) - var(--dot) / 2);
+  inset-inline-start: calc(var(--lane0) - var(--dot) / 2);
+  inline-size: var(--dot);
+  block-size: var(--dot);
+  border: var(--line) solid var(--peach);
+  border-radius: 50%;
+  background: var(--base);
+}
+
+.vg-commit[data-current] > .vg-rail::after {
+  background: var(--peach);
+  box-shadow: 0 0 0 0.3125rem color-mix(in oklch, var(--peach) 22%, transparent);
+}
+
+/* A branch: leaves the main line below the row and rejoins it above. */
+.vg-commit[data-lane="1"] > .vg-rail::after {
+  inset-inline-start: calc(var(--lane1) - var(--dot) / 2);
+  border-color: var(--blue);
+}
+
+.vg-commit[data-lane="1"]::before {
+  content: "";
+  position: absolute;
+  inset-block: -1.75rem 1.75rem;
+  inset-inline-start: var(--lane0);
+  inline-size: calc(var(--lane1) - var(--lane0) + var(--line) / 2);
+  border: var(--line) solid var(--blue);
+  border-inline-start: 0;
+  border-start-end-radius: 1rem;
+  border-end-end-radius: 1rem;
+}
+
+.vg-body {
+  padding-block-end: clamp(3.5rem, 2.5rem + 4vw, 6rem);
+}
+
+.vg-commit:last-child > .vg-body {
+  padding-block-end: 0;
+}
+
+.vg-ref {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  line-height: 1.4;
+  color: var(--subtext0);
+}
+
+.vg-when { color: var(--peach); }
+.vg-head { color: var(--green); }
+.vg-branch { color: var(--blue); }
+.vg-tag { color: var(--text); }
+
+.vg-body h3 {
+  margin-block-start: 0.875rem;
+  font-family: var(--font-mono);
+  font-size: clamp(1.625rem, 0.75rem + 4.2vw, 4.25rem);
+  font-weight: 700;
+  font-stretch: 112.5%;
+  line-height: 1.08;
+  letter-spacing: -0.045em;
+  color: var(--text);
+}
+
+.vg-role {
+  margin-block-start: 1rem;
+  font-size: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+  line-height: 1.4;
+  color: var(--subtext1);
+}
+
+.vg-desc {
+  max-inline-size: 60ch;
+  margin-block-start: 1.25rem;
+  font-size: 1.1875rem;
+  line-height: 1.55;
+}
+
+.vg-used {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-block-start: 1.5rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  color: var(--subtext1);
+}
+
+.vg-used a,
+.vg-what a,
+.vg-notable-title a {
+  color: var(--blue);
+  text-decoration-line: underline;
+  text-decoration-color: var(--surface1);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+
+/* Notable items with no place on the line sit under it, indented to the text column. */
+.vg-notable {
+  display: grid;
+  gap: 2.5rem;
+  margin-block-start: clamp(3.5rem, 2.5rem + 4vw, 6rem);
+  padding-inline-start: var(--rail);
+}
+
+.vg-notable-title {
+  max-inline-size: 28em;
+  margin-block-start: 0.75rem;
+  font-size: clamp(1.375rem, 1.1rem + 1.2vw, 2.125rem);
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.vg-notable-title a {
+  color: inherit;
+}
+
+/* Stack: one running paragraph. The first group in the data is the loudest. */
+.vg-stack {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.75rem clamp(1.5rem, 3vw, 3rem);
+}
+
+.vg-stack li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1.25rem;
+}
+
+.vg-stack-label {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-s);
+  color: var(--subtext0);
+}
+
+.vg-skill {
+  font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.5rem);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: var(--subtext1);
+}
+
+.vg-stack li:first-child {
+  flex-basis: 100%;
+  margin-block-end: 0.75rem;
+}
+
+.vg-stack li:first-child .vg-skill {
+  font-family: var(--font-mono);
+  font-size: clamp(2rem, 1rem + 4.6vw, 5rem);
+  font-weight: 700;
+  font-stretch: 112.5%;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+  color: var(--peach);
+}
+
+/* Repositories: the same line, one row each. */
+.vg-source {
+  margin-block: -1rem 2.5rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  color: var(--subtext0);
+}
+
+.vg-oneline {
+  --dot: 0.5625rem;
+  --dot-y: 1.875rem;
+}
+
+.vg-oneline .vg-rail::after {
+  background: var(--peach);
+}
+
+.vg-line {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(10rem, 21rem) minmax(0, 1fr) 9.5rem;
+  column-gap: 1.5rem;
+  align-items: baseline;
+  padding-block: 1rem;
+  border-block-end: 1px solid var(--surface0);
+}
+
+.vg-line .vg-when,
+.vg-lang {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  white-space: nowrap;
+}
+
+.vg-lang {
+  color: var(--subtext1);
+  text-align: end;
+}
+
+.vg-repo {
+  font-family: var(--font-mono);
+  font-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+  font-weight: 700;
+  font-stretch: 112.5%;
+  letter-spacing: -0.03em;
+  color: var(--text);
+  text-decoration-line: underline;
+  text-decoration-color: var(--surface1);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+
+.vg-what {
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .vg-repo:hover { text-decoration-color: var(--peach); }
+  .vg-used a:hover,
+  .vg-what a:hover { text-decoration-color: var(--blue); }
+  .vg-notable-title a:hover { text-decoration-color: var(--peach); }
+}
+
+/* Contact. */
+.vg-email a {
+  font-family: var(--font-mono);
+  font-size: clamp(1.75rem, 0.5rem + 6.6vw, 7rem);
+  font-weight: 700;
+  font-stretch: 112.5%;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  color: var(--text);
+  text-decoration-line: underline;
+  text-decoration-color: var(--peach);
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.14em;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .vg-email a:hover { color: var(--peach); }
+}
+
+.vg-reach {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem 2.5rem;
+  margin-block-start: clamp(2rem, 4vw, 3.5rem);
+}
+
+@media (width < 56rem) {
+  .vg-line {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0.375rem;
+  }
+
+  .vg-line .vg-when { order: 2; }
+  .vg-lang { order: 3; grid-column: 2; grid-row: 1; }
+  .vg-repo { order: 1; grid-column: 1; grid-row: 1; }
+  .vg-what { order: 4; grid-column: 1 / -1; }
+  .vg-line .vg-when { grid-column: 1 / -1; grid-row: 3; }
+  .vg-what { grid-row: 2; }
+
+  .vg-oneline { --dot-y: 1.625rem; }
+}
