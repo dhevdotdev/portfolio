@@ -1,6 +1,6 @@
 # Dhev Sabharish — dhev.dev
 
-Java backend developer. Chennai, India.
+Fullstack developer, TypeScript and Java. Chennai, India.
 
 - Site: https://dhev.dev
 - Resume: https://dhev.dev/resume.pdf

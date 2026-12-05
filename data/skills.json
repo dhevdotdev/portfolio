@@ -1,8 +1,8 @@
 {
   "groups": [
-    { "label": "primary", "items": ["Java", "Spring Boot"] },
-    { "label": "languages", "items": ["TypeScript", "JavaScript", "Go", "Python"] },
-    { "label": "frontend", "items": ["React"] },
+    { "label": "primary", "items": ["TypeScript", "Java"] },
+    { "label": "languages", "items": ["JavaScript", "Go", "Python"] },
+    { "label": "frameworks", "items": ["React", "Spring Boot"] },
     { "label": "cloud", "items": ["AWS", "Docker", "Kubernetes", "Terraform"] },
     { "label": "cicd", "items": ["GitHub Actions", "Jenkins"] },
     { "label": "data", "items": ["PostgreSQL", "MongoDB", "Kafka"] },
