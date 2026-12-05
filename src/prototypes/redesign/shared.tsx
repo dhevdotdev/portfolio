@@ -1,0 +1,304 @@
+"use client";
+
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import type {
+  About,
+  Achievements,
+  Education,
+  Experience,
+  Identity,
+  Links,
+  Skills,
+} from "@/lib/types";
+
+/** Everything a direction renders, read from data/*.json by the server page. */
+export interface PortfolioData {
+  identity: Identity & { resume_url?: string };
+  about: About;
+  experience: Experience;
+  education: Education;
+  achievements: Achievements;
+  skills: Skills;
+  links: Links;
+  snapshot: RepoSnapshot;
+}
+
+export interface Repo {
+  name: string;
+  description: string | null;
+  html_url: string;
+  homepage: string | null;
+  language: string | null;
+  stargazers_count: number;
+  pushed_at: string;
+  topics: string[];
+  fork: boolean;
+}
+
+export interface RepoSnapshot {
+  user: string;
+  fetched_at: string;
+  repos: Repo[];
+}
+
+/** Where Dhev is. The data files give the city; the zone and coordinates follow from it. */
+export const HOME = { timeZone: "Asia/Kolkata", lat: 13.0827, lon: 80.2707 } as const;
+
+const timeFormat = new Intl.DateTimeFormat("en-US", {
+  timeZone: HOME.timeZone,
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+export function formatHomeTime(date: Date): string {
+  return timeFormat.format(date).toLowerCase();
+}
+
+/** The current time where Dhev is, or null until the page has hydrated. */
+export function useHomeTime(): string | null {
+  const [time, setTime] = useState<string | null>(null);
+  useEffect(() => {
+    const tick = () => setTime(formatHomeTime(new Date()));
+    tick();
+    const id = setInterval(tick, 15_000);
+    return () => clearInterval(id);
+  }, []);
+  return time;
+}
+
+/** Copies text and reports success for a short while, so a button can confirm it. */
+export function useCopy(resetAfter = 1800) {
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  async function copy(text: string) {
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch {
+      // Clipboard API is unavailable on insecure origins and in some embedded browsers.
+      const field = document.createElement("textarea");
+      field.value = text;
+      field.setAttribute("readonly", "");
+      field.style.position = "fixed";
+      field.style.opacity = "0";
+      document.body.appendChild(field);
+      field.select();
+      try {
+        ok = document.execCommand("copy");
+      } catch {
+        ok = false;
+      }
+      field.remove();
+    }
+    if (!ok) return;
+    setCopied(true);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setCopied(false), resetAfter);
+  }
+
+  return { copied, copy };
+}
+
+/** A style object that may also set CSS custom properties. */
+export type CSSVars = CSSProperties & { [key: `--${string}`]: string | number };
+
+const HIDDEN_REPOS = new Set(["portfolio"]);
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+/** Reads one repository from an API response, or null when a field it needs is missing. */
+function parseRepo(input: unknown): Repo | null {
+  if (!isRecord(input)) return null;
+  const { name, html_url, pushed_at } = input;
+  if (typeof name !== "string" || typeof html_url !== "string" || typeof pushed_at !== "string") {
+    return null;
+  }
+  return {
+    name,
+    html_url,
+    pushed_at,
+    description: typeof input.description === "string" ? input.description : null,
+    homepage: typeof input.homepage === "string" && input.homepage !== "" ? input.homepage : null,
+    language: typeof input.language === "string" ? input.language : null,
+    stargazers_count: typeof input.stargazers_count === "number" ? input.stargazers_count : 0,
+    topics: Array.isArray(input.topics)
+      ? input.topics.filter((t): t is string => typeof t === "string")
+      : [],
+    fork: input.fork === true,
+  };
+}
+
+function parseRepos(input: unknown): Repo[] {
+  if (!Array.isArray(input)) return [];
+  return input.map(parseRepo).filter((r): r is Repo => r !== null);
+}
+
+function visible(repos: Repo[], user: string): Repo[] {
+  return repos.filter((r) => !r.fork && r.name !== user && !HIDDEN_REPOS.has(r.name));
+}
+
+/** Repositories, newest push first: the build-time snapshot until a live fetch replaces it. */
+export function useRepos(snapshot: RepoSnapshot): Repo[] {
+  const [repos, setRepos] = useState(() => visible(snapshot.repos, snapshot.user));
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(
+      `https://api.github.com/users/${snapshot.user}/repos?sort=pushed&per_page=30&type=owner`,
+      { signal: controller.signal, headers: { Accept: "application/vnd.github+json" } },
+    )
+      .then((r): Promise<unknown> => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((body) => {
+        const live = parseRepos(body);
+        if (live.length > 0) setRepos(visible(live, snapshot.user));
+      })
+      .catch(() => {
+        // Rate limited or offline: the snapshot stays.
+      });
+    return () => controller.abort();
+  }, [snapshot.user]);
+
+  return repos;
+}
+
+const monthYear = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric" });
+
+export function formatPushed(iso: string): string {
+  return monthYear.format(new Date(iso));
+}
+
+export function hostAndPath(url: string): string {
+  try {
+    const u = new URL(url);
+    return (u.host.replace(/^www\./, "") + u.pathname).replace(/\/$/, "");
+  } catch {
+    return url;
+  }
+}
+
+/** Sets the straight quotes and apostrophes the data is typed with as typographic ones. */
+export function typeset(text: string): string {
+  return text
+    .replace(/(^|[\s([{\u2014\u2013-])"/g, "$1\u201c")
+    .replace(/"/g, "\u201d")
+    .replace(/(^|[\s([{\u2014\u2013-])'/g, "$1\u2018")
+    .replace(/'/g, "\u2019");
+}
+
+/** Present for screen readers only. */
+const visuallyHidden: CSSProperties = {
+  position: "absolute",
+  inlineSize: 1,
+  blockSize: 1,
+  overflow: "hidden",
+  clipPath: "inset(50%)",
+  whiteSpace: "nowrap",
+};
+
+/** "Jun 2024 – Present", with an en dash and no break inside either end. */
+export function dateRange(start: string, end: string): string {
+  return `${start.replace(/ /g, " ")} – ${end.replace(/ /g, " ")}`;
+}
+
+function CopyIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <rect x="5" y="5" width="9" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M11 2.5H3.5a1 1 0 0 0-1 1V11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function CheckIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M3 8.5l3 3 7-7" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** The command chip: the whole chip is the button, and its badge confirms the copy. */
+export function CopyCommand({ command }: { command: string }) {
+  const { copied, copy } = useCopy();
+  return (
+    <button type="button" className="chip" data-copied={copied || undefined} onClick={() => copy(command)}>
+      <span className="chip-command">
+        <span className="chip-dollar" aria-hidden="true">$ </span>
+        {command}
+      </span>
+      <span className="chip-badge">
+        {copied ? <CheckIcon /> : <CopyIcon />}
+        {copied ? "copied" : "copy"}
+      </span>
+      {/* Empty until a copy happens, so a screen reader announces the result once. */}
+      <span role="status" style={visuallyHidden}>
+        {copied ? "Copied to the clipboard" : ""}
+      </span>
+    </button>
+  );
+}
+
+/**
+ * The accepted hero: prompt, two-line name with a block cursor, tagline, meta line with the
+ * live local time, the ssh command as the main action, then the resume and email links.
+ * Each direction styles these class names inside its own root.
+ */
+export function Hero({ data }: { data: PortfolioData }) {
+  const { identity } = data;
+  const time = useHomeTime();
+  const [first, ...rest] = identity.name.split(" ");
+  const last = rest.join(" ");
+  const longest = Math.max(first.length, last.length);
+  const host = identity.domain.split(".").pop();
+  const resumePath = identity.resume_url ? new URL(identity.resume_url).pathname : "/resume.pdf";
+  const nameStyle: CSSVars = { "--name-len": longest };
+
+  return (
+    <section className="hero" id="top">
+      <p className="hero-prompt" aria-hidden="true">
+        <span className="hero-user">{identity.handle}</span>
+        <span className="hero-at">@</span>
+        <span className="hero-host">{host}</span>
+        <span className="hero-at">:~$ </span>
+        <span className="hero-cmd">whoami</span>
+      </p>
+
+      <h1 className="hero-name" style={nameStyle}>
+        <span className="hero-line">{first}</span>{" "}
+        <span className="hero-line">
+          {last}
+          <span className="hero-cursor" aria-hidden="true" />
+        </span>
+      </h1>
+
+      <p className="hero-lead">{typeset(identity.tagline)}</p>
+
+      <p className="hero-meta">
+        <span>{identity.title}</span>
+        <span className="hero-sep" aria-hidden="true"> / </span>
+        <span>{identity.location}</span>
+        <span className="hero-sep" aria-hidden="true"> / </span>
+        {/* Holds its width before hydration so the line does not rewrap when the time arrives. */}
+        <span className="hero-time" data-pending={time ? undefined : ""}>
+          {time ?? "0:00 pm"} there now
+        </span>
+      </p>
+
+      <div className="hero-actions">
+        <CopyCommand command={`ssh ssh.${identity.domain}`} />
+        <a className="hero-link" href={resumePath}>
+          {resumePath.replace(/^\//, "")}
+        </a>
+        <a className="hero-link" href={`mailto:${identity.email}`}>
+          {identity.email}
+        </a>
+      </div>
+      <p className="hero-note">This site also runs in your terminal.</p>
+    </section>
+  );
+}
