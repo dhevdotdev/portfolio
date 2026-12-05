@@ -1,0 +1,578 @@
+/*
+ * Variant: Merged. Panes' window: the grid's 1px gaps over a lighter background draw the
+ * split lines, so they run edge to edge and meet cleanly. Inside the panes, Graph's commit
+ * line carries the history and Reference's aligned columns carry everything else.
+ * Lines come in two weights: pane splits in surface1, rules inside a pane in surface0.
+ */
+.vm {
+  --pad: clamp(1.25rem, 0.5rem + 3vw, 3.5rem);
+  --rule: 1px solid var(--surface0);
+  --anchor-offset: 0px;
+  position: relative;
+  padding-block-end: 7rem;
+}
+
+/* The hero sits on the same left edge as the pane text below it. */
+.vm-top {
+  padding-inline: var(--pad);
+}
+
+/* The index: one quiet line in the hero's top margin. It does not follow the scroll. */
+.vm-bar {
+  position: absolute;
+  inset-block-start: 0.75rem;
+  inset-inline: var(--pad);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1.75rem;
+}
+
+.vm-index ul {
+  display: flex;
+  gap: 1.75rem;
+}
+
+.vm-index a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  color: var(--subtext0);
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .vm-index a:hover { color: var(--text); }
+}
+
+/* Too narrow for the whole index on one line: search lists the same sections. */
+@media (width < 58rem) {
+  .vm-index { display: none; }
+}
+
+/* The window. */
+.vm-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--surface1);
+  border-block: 1px solid var(--surface1);
+}
+
+.vm-pane {
+  padding: var(--pad);
+  padding-block-end: calc(var(--pad) * 1.5);
+  background: var(--base);
+  container-type: inline-size;
+}
+
+.vm-about { grid-column: span 5; }
+.vm-history { grid-column: span 7; }
+.vm-repos { grid-column: span 8; }
+
+/* The right of the second row is split again, top to bottom. The last pane takes the slack. */
+.vm-side {
+  grid-column: span 4;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.vm-side > :last-child {
+  flex: 1;
+}
+
+/* A pane's heading: the name's voice at reading size. The content below it is the loud part. */
+.vm-pane > h2 {
+  margin-block-end: clamp(1.5rem, 1rem + 1.6vw, 2.5rem);
+  font-family: var(--font-mono);
+  font-size: 1.125rem;
+  font-weight: 700;
+  font-stretch: 112.5%;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: var(--text);
+}
+
+/* About. */
+.vm-prose {
+  display: grid;
+  gap: 1.25rem;
+  max-inline-size: 34em;
+  color: var(--subtext1);
+}
+
+.vm-prose p:first-child {
+  font-size: clamp(1.375rem, 1rem + 1.1vw, 1.875rem);
+  line-height: 1.28;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+
+/*
+ * The commit line, shared by the history and the repository log. The list owns the columns
+ * and every row borrows them, so dates, names and text each start on one edge down the list.
+ * Each row draws its own stretch of the line, so rows of any height join up.
+ */
+.vm-graph {
+  --line: 2px;
+  --lane0: 0.5rem;
+  --lane1: calc(var(--rail) - 1rem);
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vm-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  align-items: baseline;
+}
+
+.vm-rail {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: var(--rail);
+}
+
+/* The main line. */
+.vm-rail::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(var(--lane0) - var(--line) / 2);
+  inline-size: var(--line);
+  background: var(--peach);
+}
+
+.vm-row:first-child > .vm-rail::before {
+  inset-block-start: var(--dot-y);
+}
+
+.vm-row:last-child > .vm-rail::before {
+  inset-block-end: auto;
+  block-size: var(--dot-y);
+}
+
+/* The commit. */
+.vm-rail::after {
+  content: "";
+  position: absolute;
+  inset-block-start: calc(var(--dot-y) - var(--dot) / 2);
+  inset-inline-start: calc(var(--lane0) - var(--dot) / 2);
+  inline-size: var(--dot);
+  block-size: var(--dot);
+  border: var(--line) solid var(--peach);
+  border-radius: 50%;
+  background: var(--base);
+}
+
+.vm-row[data-current] > .vm-rail::after {
+  background: var(--peach);
+  box-shadow: 0 0 0 0.25rem color-mix(in oklch, var(--peach) 22%, transparent);
+}
+
+/* A branch: leaves the main line below the row and rejoins it above. */
+.vm-row[data-lane="1"] > .vm-rail::after {
+  inset-inline-start: calc(var(--lane1) - var(--dot) / 2);
+  border-color: var(--blue);
+}
+
+.vm-row[data-lane="1"]::before {
+  content: "";
+  position: absolute;
+  inset-block: -1.25rem 1.25rem;
+  inset-inline-start: var(--lane0);
+  inline-size: calc(var(--lane1) - var(--lane0) + var(--line) / 2);
+  border: var(--line) solid var(--blue);
+  border-inline-start: 0;
+  border-start-end-radius: 0.75rem;
+  border-end-end-radius: 0.75rem;
+}
+
+/* A tag: a diamond on the line, under the commit it marks. */
+.vm-row[data-kind="tag"] > .vm-rail::after {
+  --dot: 0.625rem;
+  border-radius: 1px;
+  background: var(--peach);
+  rotate: 45deg;
+}
+
+/* History: when and where on the left, what on the right. */
+.vm-log {
+  --rail: 2.75rem;
+  --dot: 0.8125rem;
+  grid-template-columns: var(--rail) max-content minmax(0, 1fr);
+}
+
+/* The dot sits level with the middle of the row's first line, which is its title. */
+.vm-log > .vm-row {
+  --title-size: clamp(1.375rem, 4.4cqi, 2rem);
+  --title-leading: 1.1;
+  --dot-y: calc(var(--title-size) * var(--title-leading) / 2);
+}
+
+.vm-log > .vm-row[data-kind="school"] {
+  --title-size: clamp(1.1875rem, 3cqi, 1.375rem);
+  --title-leading: 1.2;
+}
+
+.vm-log > .vm-row[data-kind="tag"] {
+  --title-size: 1.0625rem;
+  --title-leading: 1.35;
+}
+
+.vm-when {
+  grid-column: 2;
+  display: grid;
+  gap: 0.125rem;
+  padding-inline-end: clamp(1.25rem, 3cqi, 2rem);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  line-height: 1.5;
+  color: var(--subtext0);
+  white-space: nowrap;
+}
+
+.vm-date { color: var(--peach); }
+.vm-head { color: var(--green); }
+.vm-branch { color: var(--blue); }
+
+.vm-what {
+  grid-column: 3;
+  padding-block-end: clamp(2.25rem, 1.5rem + 2vw, 3.25rem);
+}
+
+.vm-row[data-kind="tag"] > .vm-what {
+  padding-block-end: clamp(2.5rem, 1.75rem + 2vw, 3.5rem);
+}
+
+.vm-row:last-child > .vm-what {
+  padding-block-end: 0;
+}
+
+.vm-what h3 {
+  font-size: var(--title-size);
+  line-height: var(--title-leading);
+  color: var(--text);
+}
+
+.vm-row[data-kind="job"] h3 {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-stretch: 112.5%;
+  letter-spacing: -0.04em;
+}
+
+.vm-row:is([data-kind="school"], [data-kind="tag"]) h3 {
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.vm-role {
+  margin-block-start: 0.5rem;
+  font-size: var(--text-body);
+  line-height: 1.4;
+  color: var(--subtext1);
+}
+
+.vm-row[data-kind="tag"] .vm-role {
+  margin-block-start: 0.125rem;
+  font-size: 1rem;
+  color: var(--subtext0);
+}
+
+.vm-desc {
+  max-inline-size: 60ch;
+  margin-block-start: 0.875rem;
+  line-height: 1.55;
+}
+
+.vm-used {
+  margin-block-start: 0.875rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  color: var(--subtext1);
+}
+
+/* A narrow pane has no room for the left column: when and where go above the title. */
+@container (inline-size < 36rem) {
+  .vm-log {
+    --rail: 2.25rem;
+    grid-template-columns: var(--rail) minmax(0, 1fr);
+  }
+
+  .vm-log > .vm-row,
+  .vm-log > .vm-row:is([data-kind="school"], [data-kind="tag"]) {
+    --dot-y: 0.625rem;
+  }
+
+  .vm-when {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    margin-block-end: 0.5rem;
+    padding-inline-end: 0;
+    white-space: normal;
+  }
+
+  .vm-what {
+    grid-column: 2;
+  }
+}
+
+/* Repositories: the same line, one row each, newest push first. */
+.vm-source {
+  margin-block: -0.75rem 1.5rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-s);
+  color: var(--subtext0);
+}
+
+.vm-oneline {
+  --rail: 1.75rem;
+  --dot: 0.5rem;
+  /* Level with the middle of the name, below the row's top padding. */
+  --dot-y: 1.625rem;
+  grid-template-columns: var(--rail) max-content minmax(0, 1fr);
+}
+
+.vm-oneline .vm-rail::after {
+  background: var(--peach);
+}
+
+/* Name over language on the left, what it is on the right. A name longer than the cap wraps. */
+.vm-repo-head {
+  grid-column: 2;
+  display: grid;
+  justify-items: start;
+  max-inline-size: 23rem;
+  padding-block-start: 0.875rem;
+  padding-inline-end: clamp(1.25rem, 4cqi, 2.5rem);
+}
+
+.vm-repo {
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 700;
+  font-stretch: 112.5%;
+  line-height: 1.5;
+  letter-spacing: -0.03em;
+  color: var(--text);
+  text-decoration-line: underline;
+  text-decoration-color: var(--surface1);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+
+.vm-lang {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-s);
+  line-height: 1.5;
+  color: var(--subtext0);
+  white-space: nowrap;
+}
+
+.vm-repo-what {
+  grid-column: 3;
+  max-inline-size: 46rem;
+  padding-block-start: 0.875rem;
+  font-size: var(--text-ui);
+  line-height: 1.5;
+}
+
+/* The rule under a row stops short of the line. */
+.vm-oneline > .vm-row::after {
+  content: "";
+  grid-column: 2 / -1;
+  margin-block-start: 0.875rem;
+  border-block-end: var(--rule);
+}
+
+.vm-oneline > .vm-row:last-child::after {
+  border-block-end: 0;
+}
+
+@container (inline-size < 44rem) {
+  .vm-oneline {
+    grid-template-columns: var(--rail) minmax(0, 1fr);
+  }
+
+  /* Name and language share a line when they fit; the language drops below when they do not. */
+  .vm-repo-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 1rem;
+    max-inline-size: none;
+    padding-inline-end: 0;
+  }
+
+  .vm-repo-what {
+    grid-column: 2;
+    padding-block-start: 0.25rem;
+  }
+}
+
+/* Stack: a table of label and values. Every group is set the same; the data orders them. */
+.vm-stack dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: clamp(1rem, 6cqi, 2rem);
+  margin: 0;
+}
+
+.vm-stack dl > div {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  align-items: baseline;
+  padding-block: 0.6875rem;
+  border-block-start: var(--rule);
+}
+
+.vm-stack dl > div:first-child {
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+
+.vm-stack dl > div:last-child {
+  padding-block-end: 0;
+}
+
+.vm-stack dt {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  color: var(--subtext0);
+}
+
+.vm-stack dd ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 1.125rem;
+}
+
+.vm-stack dd li {
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+/* A pane too narrow for both columns puts each label above its values. */
+@container (inline-size < 19rem) {
+  .vm-stack dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vm-stack dl > div {
+    row-gap: 0.125rem;
+  }
+}
+
+/* Achievements with no place on the line. */
+.vm-item + .vm-item {
+  margin-block-start: 2rem;
+}
+
+.vm-kind {
+  margin-block-end: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  color: var(--peach);
+}
+
+.vm-item h3 {
+  font-size: clamp(1.1875rem, 1.05rem + 0.5vw, 1.4375rem);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.vm-venue {
+  margin-block-start: 0.625rem;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.vm-item h3 a,
+.vm-what h3 a,
+.vm-repo-what a {
+  text-decoration-line: underline;
+  text-decoration-color: var(--surface1);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+
+.vm-repo-what a { color: var(--blue); }
+
+/* Contact. */
+.vm-email a {
+  font-family: var(--font-mono);
+  /* Sized from the pane, so the address stays on one line at any split. */
+  font-size: clamp(1.25rem, 10.5cqi, 3rem);
+  font-weight: 700;
+  font-stretch: 112.5%;
+  line-height: 1;
+  white-space: nowrap;
+  letter-spacing: -0.045em;
+  color: var(--text);
+  text-decoration-line: underline;
+  text-decoration-color: var(--peach);
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.14em;
+}
+
+.vm-contact .v-links {
+  margin-block-start: 1.75rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .vm-repo:hover,
+  .vm-item h3 a:hover,
+  .vm-what h3 a:hover { text-decoration-color: var(--peach); }
+  .vm-repo-what a:hover { text-decoration-color: var(--blue); }
+  .vm-email a:hover { color: var(--peach); }
+}
+
+/* Inline text links keep their size and take touches from a taller area around them. */
+.vm :is(.vm-repo, .vm-repo-what > a, .vm-item h3 a, .vm-what h3 a) {
+  position: relative;
+}
+
+.vm :is(.vm-repo, .vm-repo-what > a, .vm-item h3 a, .vm-what h3 a)::after {
+  content: "";
+  position: absolute;
+  inset: -0.625rem -0.25rem;
+}
+
+/* Below the width where two panes fit side by side, each takes the full row. */
+@media (width < 64rem) {
+  .vm-about,
+  .vm-history,
+  .vm-repos,
+  .vm-side { grid-column: 1 / -1; }
+
+  .vm-side {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .vm-stack,
+  .vm-stack + .vm-contact { grid-column: 1 / -1; }
+}
+
+@media (width < 40rem) {
+  .vm-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

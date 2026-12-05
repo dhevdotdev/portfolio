@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type {
   About,
+  AchievementItem,
   Achievements,
   Education,
   Experience,
@@ -368,6 +369,74 @@ export function monthNumber(text: string, edge: "start" | "end"): number {
   if (!found) return Number.POSITIVE_INFINITY;
   const month = found[1] ? MONTHS.indexOf(found[1].toLowerCase()) : edge === "start" ? 0 : 11;
   return Number(found[2]) * 12 + Math.max(0, month);
+}
+
+/** One job or degree, placed on a commit graph. */
+export interface Commit {
+  id: string;
+  kind: "job" | "school";
+  title: string;
+  role: string;
+  when: string;
+  place: string | null;
+  body: string | null;
+  start: number;
+  end: number;
+  /** True while the range is still open. */
+  current: boolean;
+  /** Achievements whose venue names this commit, shown the way git shows tags. */
+  tags: AchievementItem[];
+  /** 0 is the main line. 1 is a branch: a range that sits wholly inside another one. */
+  lane: 0 | 1;
+  used: string[];
+}
+
+/** Jobs and degrees as one history, newest first, with ranges inside other ranges on a branch. */
+export function buildHistory(data: PortfolioData): { commits: Commit[]; untagged: AchievementItem[] } {
+  const { experience, education, achievements, skills } = data;
+  const tagged = new Set<string>();
+  const commits: Commit[] = [
+    ...experience.items.map((job) => {
+      const tags = achievements.items.filter((a) => a.venue.toLowerCase().includes(job.company.toLowerCase()));
+      for (const t of tags) tagged.add(t.title);
+      return {
+        id: `job-${slug(job.company)}`,
+        kind: "job" as const,
+        title: job.company,
+        role: job.role,
+        when: dateRange(job.start, job.end),
+        place: job.location,
+        body: job.description,
+        start: monthNumber(job.start, "start"),
+        end: monthNumber(job.end, "end"),
+        current: !/\d{4}/.test(job.end),
+        tags,
+        lane: 0 as const,
+        used: skillsIn(`${job.role} ${job.description}`, skills),
+      };
+    }),
+    ...education.items.map((school) => ({
+      id: `school-${slug(school.institution)}`,
+      kind: "school" as const,
+      title: school.institution,
+      role: `${school.degree}, CGPA ${school.cgpa}`,
+      when: dateRange(school.start, school.end),
+      place: null,
+      body: null,
+      start: monthNumber(school.start, "start"),
+      end: monthNumber(school.end, "end"),
+      current: false,
+      tags: [],
+      lane: 0 as const,
+      used: [],
+    })),
+  ].sort((a, b) => b.start - a.start);
+
+  const history = commits.map((c) => ({
+    ...c,
+    lane: commits.some((o) => o !== c && o.start <= c.start && c.end <= o.end) ? (1 as const) : (0 as const),
+  }));
+  return { commits: history, untagged: achievements.items.filter((a) => !tagged.has(a.title)) };
 }
 
 const dayMonthYear = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });

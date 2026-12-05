@@ -19,7 +19,7 @@ function isTyping(target: EventTarget | null): boolean {
 
 /**
  * Renders one direction at a time, full size, behind the design-variants picker.
- * Keys 1-3 and the arrow keys switch, R replays, and ?v= keeps the choice across reloads.
+ * The number keys and the arrow keys switch, R replays, and ?v= keeps the choice across reloads.
  */
 export function Harness({ data }: { data: PortfolioData }) {
   // Null until the URL has been read, so a reload on ?v=2 never flashes direction 1.

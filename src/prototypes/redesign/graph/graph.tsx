@@ -5,84 +5,17 @@ import { Palette, PaletteTrigger } from "../palette";
 import {
   CopyCommand,
   Hero,
-  dateRange,
+  buildHistory,
   describeSource,
   formatPushed,
   hostAndPath,
-  monthNumber,
   resumePath,
-  skillsIn,
-  slug,
   typeset,
   useRepoFeed,
   type PortfolioData,
 } from "../shared";
 import "../base.css";
 import "./graph.css";
-
-interface Commit {
-  id: string;
-  title: string;
-  role: string;
-  when: string;
-  place: string | null;
-  body: string | null;
-  start: number;
-  end: number;
-  /** True while the range is still open. */
-  current: boolean;
-  /** Achievements whose venue names this commit, shown the way git shows tags. */
-  tags: string[];
-  /** 0 is the main line. 1 is a branch: a range that sits wholly inside another one. */
-  lane: 0 | 1;
-  used: string[];
-}
-
-/** Jobs and degrees as one history, newest first, with ranges inside other ranges on a branch. */
-function buildHistory(data: PortfolioData): { commits: Commit[]; untagged: PortfolioData["achievements"]["items"] } {
-  const { experience, education, achievements, skills } = data;
-  const tagged = new Set<string>();
-  const commits: Commit[] = [
-    ...experience.items.map((job) => {
-      const tags = achievements.items.filter((a) => a.venue.toLowerCase().includes(job.company.toLowerCase()));
-      for (const t of tags) tagged.add(t.title);
-      return {
-        id: `job-${slug(job.company)}`,
-        title: job.company,
-        role: job.role,
-        when: dateRange(job.start, job.end),
-        place: job.location,
-        body: job.description,
-        start: monthNumber(job.start, "start"),
-        end: monthNumber(job.end, "end"),
-        current: !/\d{4}/.test(job.end),
-        tags: tags.map((t) => t.title),
-        lane: 0 as const,
-        used: skillsIn(`${job.role} ${job.description}`, skills),
-      };
-    }),
-    ...education.items.map((school) => ({
-      id: `school-${slug(school.institution)}`,
-      title: school.institution,
-      role: `${school.degree}, CGPA ${school.cgpa}`,
-      when: dateRange(school.start, school.end),
-      place: null,
-      body: null,
-      start: monthNumber(school.start, "start"),
-      end: monthNumber(school.end, "end"),
-      current: false,
-      tags: [],
-      lane: 0 as const,
-      used: [],
-    })),
-  ].sort((a, b) => b.start - a.start);
-
-  const history = commits.map((c) => ({
-    ...c,
-    lane: commits.some((o) => o !== c && o.start <= c.start && c.end <= o.end) ? (1 as const) : (0 as const),
-  }));
-  return { commits: history, untagged: achievements.items.filter((a) => !tagged.has(a.title)) };
-}
 
 const SECTIONS = [
   { id: "about", label: "About" },
@@ -144,8 +77,8 @@ export function GraphVariant({ data }: { data: PortfolioData }) {
                     {c.current && <span className="vg-head">HEAD -&gt; main</span>}
                     {c.lane === 1 && <span className="vg-branch">branch, merged</span>}
                     {c.tags.map((t) => (
-                      <span className="vg-tag" key={t}>
-                        tag: {typeset(t)}
+                      <span className="vg-tag" key={t.title}>
+                        tag: {typeset(t.title)}
                       </span>
                     ))}
                   </p>
