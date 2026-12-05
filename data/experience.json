@@ -6,7 +6,7 @@
       "role": "SDE Fullstack, Engineering Excellence Team",
       "start": "Jun 2024",
       "end": "Present",
-      "description": "Developing scalable internal platforms and managing cloud infrastructure on AWS. Own CI/CD pipelines with self-hosted EKS runners, observability with Sentry and OpenTelemetry, and security compliance across the engineering org."
+      "description": "Run Vegrow's AWS infrastructure, deploy pipeline and observability. Built the internal platform that lets AI coding agents build, test and ship in cloud sandboxes. Also ship product work in the finance systems, including procure-to-pay, vendor payouts, tax deduction and Zoho Books sync, in Rails, Go and TypeScript."
     },
     {
       "company": "Samsung R&D (SRI-B)",
