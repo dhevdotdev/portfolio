@@ -552,6 +552,7 @@ body:has(.vc) {
 }
 
 .vc-more a {
+  text-decoration-line: underline;
   color: var(--blue);
   text-decoration-color: var(--surface1);
   text-underline-offset: 0.35em;
@@ -683,6 +684,7 @@ body:has(.vc) {
 }
 
 .vc-footer a {
+  text-decoration-line: underline;
   font-family: var(--font-mono);
   font-size: var(--text-mono);
   color: var(--subtext0);

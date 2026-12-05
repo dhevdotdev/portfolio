@@ -21,6 +21,8 @@ export interface PortfolioData {
   skills: Skills;
   links: Links;
   snapshot: RepoSnapshot;
+  /** When the page was built, as an ISO timestamp. */
+  builtAt: string;
 }
 
 export interface Repo {
@@ -42,7 +44,13 @@ export interface RepoSnapshot {
 }
 
 /** Where Dhev is. The data files give the city; the zone and coordinates follow from it. */
-export const HOME = { timeZone: "Asia/Kolkata", lat: 13.0827, lon: 80.2707 } as const;
+export const HOME = {
+  timeZone: "Asia/Kolkata",
+  /** India keeps UTC+5:30 all year. */
+  utcOffsetMinutes: 330,
+  lat: 13.0827,
+  lon: 80.2707,
+} as const;
 
 const timeFormat = new Intl.DateTimeFormat("en-US", {
   timeZone: HOME.timeZone,
@@ -142,28 +150,50 @@ function visible(repos: Repo[], user: string): Repo[] {
   return repos.filter((r) => !r.fork && r.name !== user && !HIDDEN_REPOS.has(r.name));
 }
 
-/** Repositories, newest push first: the build-time snapshot until a live fetch replaces it. */
-export function useRepos(snapshot: RepoSnapshot): Repo[] {
+/** Where the repository list on screen came from. */
+export type RepoSource =
+  | { kind: "checking" }
+  | { kind: "live"; ms: number; at: number }
+  | { kind: "snapshot"; reason: string };
+
+/**
+ * Repositories, newest push first, with where they came from: the build-time snapshot until
+ * a live fetch replaces it, and still the snapshot when GitHub refuses or cannot be reached.
+ */
+export function useRepoFeed(snapshot: RepoSnapshot): { repos: Repo[]; source: RepoSource } {
   const [repos, setRepos] = useState(() => visible(snapshot.repos, snapshot.user));
+  const [source, setSource] = useState<RepoSource>({ kind: "checking" });
 
   useEffect(() => {
     const controller = new AbortController();
+    const started = performance.now();
     fetch(
       `https://api.github.com/users/${snapshot.user}/repos?sort=pushed&per_page=30&type=owner`,
       { signal: controller.signal, headers: { Accept: "application/vnd.github+json" } },
     )
-      .then((r): Promise<unknown> => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((r): Promise<unknown> => (r.ok ? r.json() : Promise.reject(new Error(`GitHub answered ${r.status}`))))
       .then((body) => {
-        const live = parseRepos(body);
-        if (live.length > 0) setRepos(visible(live, snapshot.user));
+        const live = visible(parseRepos(body), snapshot.user);
+        if (live.length === 0) {
+          setSource({ kind: "snapshot", reason: "GitHub returned no repositories" });
+          return;
+        }
+        setRepos(live);
+        setSource({ kind: "live", ms: Math.round(performance.now() - started), at: Date.now() });
       })
-      .catch(() => {
-        // Rate limited or offline: the snapshot stays.
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        const refused = error instanceof Error && error.message.startsWith("GitHub answered");
+        setSource({ kind: "snapshot", reason: refused ? error.message : "GitHub could not be reached" });
       });
     return () => controller.abort();
   }, [snapshot.user]);
 
-  return repos;
+  return { repos, source };
+}
+
+export function useRepos(snapshot: RepoSnapshot): Repo[] {
+  return useRepoFeed(snapshot).repos;
 }
 
 const monthYear = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric" });

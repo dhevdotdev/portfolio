@@ -21,5 +21,6 @@ export function loadPortfolio(): PortfolioData {
     skills: getSkills(),
     links: getLinks(),
     snapshot,
+    builtAt: new Date().toISOString(),
   };
 }
