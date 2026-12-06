@@ -1,0 +1,531 @@
+/*
+ * Shared by the five refined Reference variants (ref-a to ref-e): the sticky index, hairline
+ * rules, records and one type scale. The hero name stays the largest type on the page by far,
+ * and section headings keep its voice at text size.
+ */
+.rf {
+  --rail: 13rem;
+  --when: 11.5rem;
+  --gap: 2.5rem;
+  --rule: 1px solid var(--surface0);
+  padding-block-end: 7rem;
+}
+
+.rf :where(ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rf-layout {
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, 1fr);
+  column-gap: clamp(2rem, 5vw, 5rem);
+  align-items: start;
+}
+
+/* The index. */
+.rf-rail {
+  grid-row: 1 / span 2;
+  position: sticky;
+  inset-block-start: 1.5rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+}
+
+.rf-main,
+.rf-foot {
+  grid-column: 2;
+}
+
+.rf-rail > ol {
+  margin-block-end: 1rem;
+  border-block-start: var(--rule);
+}
+
+.rf-rail > ol > li {
+  border-block-end: var(--rule);
+}
+
+.rf-rail a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-block-size: 2.5rem;
+  padding-inline-start: 0.875rem;
+  color: var(--subtext0);
+  text-decoration: none;
+  box-shadow: inset 2px 0 0 transparent;
+}
+
+.rf-rail-count {
+  color: var(--overlay2);
+  font-variant-numeric: tabular-nums;
+}
+
+.rf-rail a[aria-current] {
+  color: var(--text);
+  box-shadow: inset 2px 0 0 var(--peach);
+}
+
+.rf-rail a[aria-current] .rf-rail-count {
+  color: var(--peach);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rf-rail a:hover { color: var(--text); }
+}
+
+/* Numbered subsections under a section, for the variant that numbers them. */
+.rf-rail ol ol a {
+  min-block-size: 2rem;
+  padding-inline-start: 2.5rem;
+  font-size: var(--text-mono-s);
+}
+
+.rf-rail ol ol {
+  padding-block-end: 0.375rem;
+}
+
+/* Sections. */
+.rf-main > section {
+  padding-block: 1.125rem clamp(3rem, 2.25rem + 2.5vw, 4.5rem);
+  border-block-start: var(--rule);
+}
+
+.rf-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.375rem 2rem;
+  margin-block-end: 1.5rem;
+}
+
+.rf-head h2 {
+  font-family: var(--font-mono);
+  font-size: 1.125rem;
+  font-weight: 700;
+  font-stretch: 112.5%;
+  line-height: 1.3;
+  letter-spacing: -0.03em;
+  color: var(--text);
+}
+
+.rf h3 {
+  font-size: clamp(1.25rem, 1.15rem + 0.5vw, 1.5rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.rf h3.rf-long {
+  max-inline-size: 30em;
+  font-size: clamp(1.125rem, 1.05rem + 0.3vw, 1.25rem);
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+}
+
+.rf-mark {
+  margin-inline-end: 0.75em;
+  color: var(--overlay2);
+  font-variant-numeric: tabular-nums;
+}
+
+.rf-prose {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 1.125rem clamp(2rem, 4vw, 3.5rem);
+  color: var(--subtext1);
+}
+
+.rf-prose p {
+  max-inline-size: 34em;
+}
+
+/* A record: when or what kind on the left, the thing itself on the right. */
+.rf-record {
+  display: grid;
+  grid-template-columns: var(--when) minmax(0, 1fr);
+  column-gap: var(--gap);
+  padding-block: 1.5rem;
+  border-block-start: var(--rule);
+}
+
+.rf-head + .rf-record {
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+
+.rf-record:last-child {
+  padding-block-end: 0;
+}
+
+.rf-when {
+  display: grid;
+  align-content: start;
+  gap: 0.125rem;
+  padding-block-start: 0.3125rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  line-height: 1.6;
+  color: var(--subtext0);
+}
+
+.rf-when > :first-child {
+  color: var(--subtext1);
+}
+
+.rf-role {
+  margin-block-start: 0.25rem;
+  color: var(--subtext1);
+}
+
+.rf-desc {
+  max-inline-size: 62ch;
+  margin-block-start: 0.875rem;
+}
+
+.rf-more,
+.rf-used {
+  margin-block-start: 1rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+}
+
+.rf-used {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  color: var(--subtext1);
+}
+
+.rf-link {
+  position: relative;
+  color: var(--blue);
+  text-decoration-line: underline;
+  text-decoration-color: var(--surface1);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+
+/* Inline text links keep their size and take touches from a taller area around them. */
+.rf-link::after,
+.rf-index a::after {
+  content: "";
+  position: absolute;
+  inset: -0.625rem -0.25rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rf-link:hover { text-decoration-color: var(--blue); }
+}
+
+/* The roles held at one company: a small table, newest first. */
+.rf-roles {
+  display: grid;
+  grid-template-columns: max-content max-content minmax(0, 1fr);
+  column-gap: 1.75rem;
+  max-inline-size: 62ch;
+  margin-block-start: 1rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  color: var(--subtext0);
+}
+
+.rf-roles li {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  align-items: baseline;
+  padding-block: 0.4375rem;
+  border-block-start: var(--rule);
+}
+
+.rf-roles li:last-child {
+  border-block-end: var(--rule);
+}
+
+.rf-roles-title {
+  font-weight: 600;
+  color: var(--subtext1);
+}
+
+.rf-roles li[data-current] .rf-roles-title {
+  color: var(--text);
+}
+
+.rf-roles-when {
+  font-variant-numeric: tabular-nums;
+}
+
+.rf-roles-note[data-promoted] {
+  color: var(--green);
+}
+
+.rf-roles-note[data-promoted]::before {
+  content: "\2191\00a0";
+}
+
+/* Stack: every group set the same way, two groups to a row where there is room. */
+.rf-stack {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
+  column-gap: clamp(2rem, 4vw, 3.5rem);
+}
+
+.rf-stack > div {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  column-gap: 1rem;
+  align-items: baseline;
+  padding-block: 0.625rem;
+  border-block-start: var(--rule);
+}
+
+.rf-stack dt {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  color: var(--subtext0);
+}
+
+.rf-stack ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 1.25rem;
+}
+
+.rf-stack li {
+  color: var(--text);
+}
+
+/* Repositories: where the list came from, then an index. */
+.rf-source {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-s);
+  color: var(--subtext0);
+}
+
+.rf-source::before {
+  content: "";
+  display: inline-block;
+  inline-size: 0.4375rem;
+  block-size: 0.4375rem;
+  margin-inline-end: 0.5rem;
+  border-radius: 50%;
+  background: var(--overlay1);
+}
+
+.rf-source[data-kind="live"]::before {
+  background: var(--green);
+}
+
+/*
+ * The index reads down its columns. Rows carry their own side padding instead of a column gap,
+ * so the pointer is always over a row while it crosses the index.
+ */
+.rf-index {
+  --tip: 4.5rem;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows-3), auto);
+  grid-auto-flow: column;
+  padding-block-end: var(--tip);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+}
+
+.rf-index li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.625rem;
+  padding: 0.4375rem 2.5rem 0.4375rem 0;
+}
+
+.rf-index a {
+  position: relative;
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.rf-leader {
+  flex: 1 0 1rem;
+  border-block-end: 1px dotted var(--surface1);
+  translate: 0 -0.25em;
+}
+
+.rf-lang {
+  margin-inline-start: auto;
+  color: var(--subtext0);
+  white-space: nowrap;
+}
+
+/* What the repository is: one reserved line under the index, so nothing moves when it changes. */
+.rf-tip {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: 0;
+  block-size: calc(var(--tip) - 0.75rem);
+  padding-block-start: 0.75rem;
+  border-block-start: var(--rule);
+  overflow: hidden;
+  visibility: hidden;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--subtext1);
+}
+
+.rf-tip b {
+  margin-inline-end: 0.875rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  font-weight: 600;
+  color: var(--peach);
+}
+
+@media (hover: hover) and (width >= 48rem) {
+  .rf-index li:is(:hover, :focus-within) > .rf-tip,
+  .rf-index:not(:has(li:is(:hover, :focus-within))) > li:first-child > .rf-tip {
+    visibility: visible;
+  }
+
+  .rf-index li:is(:hover, :focus-within) > a,
+  .rf-index:not(:has(li:is(:hover, :focus-within))) > li:first-child > a {
+    color: var(--peach);
+  }
+}
+
+/* No pointer to hover with, or a narrow page: each name carries one line of what it is. */
+@media (hover: none), (width < 48rem) {
+  .rf-index {
+    padding-block-end: 0;
+  }
+
+  .rf-tip {
+    position: static;
+    flex: 0 0 100%;
+    block-size: auto;
+    padding: 0;
+    border: 0;
+    visibility: visible;
+    font-size: 0.875rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--subtext0);
+  }
+
+  .rf-tip b {
+    display: none;
+  }
+}
+
+/* Contact. */
+.rf-email a {
+  font-family: var(--font-mono);
+  font-size: clamp(1.375rem, 1rem + 1.8vw, 2.125rem);
+  font-weight: 700;
+  font-stretch: 112.5%;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+  color: var(--text);
+  text-decoration-line: underline;
+  text-decoration-color: var(--peach);
+  text-decoration-thickness: 0.07em;
+  text-underline-offset: 0.16em;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rf-email a:hover { color: var(--peach); }
+}
+
+.rf-reach {
+  margin-block-start: 1.5rem;
+}
+
+/* Below the width where the index fits beside the content, it becomes a list above it. */
+@media (width < 62rem) {
+  .rf-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rf-rail {
+    grid-row: auto;
+    position: static;
+    padding-block-end: 2.5rem;
+  }
+
+  .rf-main,
+  .rf-foot {
+    grid-column: 1;
+  }
+
+  .rf-rail > ol {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    column-gap: 1.5rem;
+    border-block-start: 0;
+  }
+
+  .rf-rail a {
+    min-block-size: 2.75rem;
+    padding-inline-start: 0;
+    box-shadow: none;
+  }
+
+  .rf-rail a[aria-current] {
+    box-shadow: none;
+  }
+
+  .rf-rail ol ol {
+    display: none;
+  }
+
+  .rf-index {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(var(--rows-2), auto);
+  }
+}
+
+@media (width < 48rem) {
+  .rf-record {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.5rem;
+  }
+
+  .rf-when {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.125rem 1rem;
+    padding-block-start: 0;
+  }
+
+  .rf-stack > div {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.125rem;
+  }
+
+  .rf-index {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-auto-flow: row;
+  }
+
+  .rf-index li {
+    padding-inline-end: 0;
+  }
+}
+
+@media (width < 30rem) {
+  .rf-roles {
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+
+  .rf-roles-note {
+    grid-column: 1 / -1;
+  }
+}

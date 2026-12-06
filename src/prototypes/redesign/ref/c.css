@@ -1,0 +1,263 @@
+/*
+ * Variant C, Line. One thin line carries the history: a commit where each job, role or degree
+ * starts, newest at the top. It stays a hairline like every other rule on the page.
+ */
+.rc-log {
+  --rail: 2.75rem;
+  --lane0: 0.4375rem;
+  --lane1: 1.75rem;
+  --dot: 0.75rem;
+  --dot-y: 0.9rem;
+  --line: 1.5px;
+  /* Catppuccin Mocha surface2: a step above the page's rules, so the line reads as the one drawn thing. */
+  --line-color: #585b70;
+  display: grid;
+  grid-template-columns: var(--rail) calc(var(--when) + 1.5rem) minmax(0, 1fr);
+}
+
+.rc-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  align-items: start;
+  padding-block-end: 2.5rem;
+}
+
+.rc-row:last-child {
+  padding-block-end: 0;
+}
+
+.rc-row[data-kind="promotion"] {
+  --dot-y: 0.8125rem;
+  padding-block-end: 1.5rem;
+}
+
+.rc-when {
+  grid-column: 2;
+  grid-row: 1;
+  display: grid;
+  gap: 0.125rem;
+  padding-block-start: 0.3125rem;
+  padding-inline-end: 1.5rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  line-height: 1.6;
+  color: var(--subtext0);
+}
+
+.rc-row[data-kind="promotion"] .rc-when {
+  padding-block-start: 0.1875rem;
+}
+
+.rc-when > :first-child {
+  color: var(--subtext1);
+}
+
+.rc-what {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+/* The line, and over it the part already read. */
+.rc-rail {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: var(--rail);
+}
+
+.rc-rail::before,
+.rc-fill {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(var(--lane0) - var(--line) / 2);
+  inline-size: var(--line);
+}
+
+.rc-rail::before {
+  background: var(--line-color);
+}
+
+.rc-fill {
+  display: none;
+  background: var(--peach);
+  transform-origin: top;
+}
+
+.rc-row:first-child > .rc-rail::before,
+.rc-row:first-child .rc-fill {
+  inset-block-start: var(--dot-y);
+}
+
+.rc-row:last-child > .rc-rail::before,
+.rc-row:last-child .rc-fill {
+  inset-block-end: auto;
+  block-size: var(--dot-y);
+}
+
+/* The commit. */
+.rc-rail::after {
+  content: "";
+  position: absolute;
+  inset-block-start: calc(var(--dot-y) - var(--dot) / 2);
+  inset-inline-start: calc(var(--lane0) - var(--dot) / 2);
+  inline-size: var(--dot);
+  block-size: var(--dot);
+  border: 2px solid var(--overlay2);
+  border-radius: 50%;
+  background: var(--base);
+}
+
+.rc-row[data-current] > .rc-rail::after {
+  border-color: var(--peach);
+  background: var(--peach);
+  box-shadow: 0 0 0 0.25rem color-mix(in oklch, var(--peach) 20%, transparent);
+}
+
+/* A branch: leaves the line below the row and rejoins it above. */
+.rc-row[data-lane="1"] > .rc-rail::after {
+  inset-inline-start: calc(var(--lane1) - var(--dot) / 2);
+}
+
+.rc-row[data-lane="1"]::before {
+  content: "";
+  position: absolute;
+  inset-block: -1.25rem 1.25rem;
+  inset-inline-start: var(--lane0);
+  inline-size: calc(var(--lane1) - var(--lane0) + var(--line) / 2);
+  border: var(--line) solid var(--line-color);
+  border-inline-start: 0;
+  border-start-end-radius: 0.75rem;
+  border-end-end-radius: 0.75rem;
+}
+
+/*
+ * Where the browser can tie an animation to scrolling, the line fills in as the history passes
+ * a point 60% down the window. Everywhere else it is simply the grey line.
+ */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .rc-fill {
+      display: block;
+      animation: rc-draw linear both;
+      animation-timeline: view(block 60% 40%);
+    }
+  }
+}
+
+@keyframes rc-draw {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+.rc-event {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.rc-event span {
+  margin-inline-start: 0.75rem;
+  font-weight: 400;
+  color: var(--subtext0);
+}
+
+.rc-tag {
+  margin-block-start: 1rem;
+  font-size: 1rem;
+  color: var(--subtext1);
+}
+
+.rc-tag span {
+  margin-inline-end: 1rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  color: var(--peach);
+}
+
+/* Repositories: one line each, name, what it is, language. */
+.rc-repos li {
+  display: grid;
+  grid-template-columns: 15.75rem minmax(0, 1fr) max-content;
+  column-gap: 1.5rem;
+  align-items: baseline;
+  padding-block: 0.3125rem;
+  border-block-end: var(--rule);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+}
+
+.rc-repos li:first-child {
+  border-block-start: var(--rule);
+}
+
+.rc-repos a {
+  position: relative;
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.rc-repos a::after {
+  content: "";
+  position: absolute;
+  inset: -0.3125rem -0.25rem;
+}
+
+.rc-repo-what {
+  overflow: hidden;
+  font-family: var(--font-sans);
+  font-size: var(--text-ui);
+  color: var(--subtext0);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rc-repos a:hover { color: var(--peach); }
+}
+
+@media (width < 48rem) {
+  .rc-log {
+    --rail: 2.25rem;
+    --lane1: 1.375rem;
+    --dot-y: 0.65rem;
+    grid-template-columns: var(--rail) minmax(0, 1fr);
+  }
+
+  .rc-row[data-kind="promotion"] {
+    --dot-y: 0.65rem;
+  }
+
+  .rc-when,
+  .rc-row[data-kind="promotion"] .rc-when {
+    grid-row: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.125rem 1rem;
+    padding: 0;
+  }
+
+  .rc-what {
+    grid-column: 2;
+    grid-row: auto;
+    margin-block-start: 0.25rem;
+  }
+
+  .rc-event span {
+    display: block;
+    margin-inline-start: 0;
+  }
+
+  .rc-repos li {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    grid-template-areas: "name lang" "what what";
+    column-gap: 1rem;
+    padding-block: 0.5rem;
+  }
+
+  .rc-repos a { grid-area: name; justify-self: start; }
+  .rc-repos .rf-lang { grid-area: lang; }
+  .rc-repo-what { grid-area: what; font-size: 0.875rem; }
+}
