@@ -368,6 +368,10 @@ func TestNotableBreaksALongAddressAtASlash(t *testing.T) {
 
 func TestTheIndexMarksTheSectionBeingReadWithoutColour(t *testing.T) {
 	sections := Sections(datatest.Portfolio(), 76, now, plain)
+	rail := Rail(sections, 1, plain)
+	if rail[0] != "  About         " || rail[1] != "▌ Work         2" || rail[4] != "  Stack        7" {
+		t.Errorf("rail = %q", rail)
+	}
 	bar := Bar(sections, 1, 76, plain)
 	if bar[0] != "About  Work  Education  Notable  Stack  Contact" {
 		t.Errorf("bar = %q", bar[0])

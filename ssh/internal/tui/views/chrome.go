@@ -7,8 +7,30 @@ import (
 	"portfolio-ssh/internal/theme"
 )
 
-// Bar draws the index as two rows across the top: the sections, and a rule that is heavy under
-// the one being read. Where the names do not fit, it names that one alone.
+// RailWidth is how wide the index is when it stands beside the page.
+const RailWidth = 16
+
+// Rail draws the index as a column RailWidth wide: every section with how many entries it
+// holds, and the one being read marked. active is -1 on the hero, where no section is being read.
+func Rail(sections []Section, active int, s theme.Styles) []string {
+	out := make([]string, len(sections))
+	for i, section := range sections {
+		mark, label, count := "  ", s.Quiet, s.Recede
+		if i == active {
+			mark, label, count = s.Now.Render("▌")+" ", s.Strong, s.Now
+		}
+		line := mark + label.Render(section.Label)
+		if section.Count >= 0 {
+			number := strconv.Itoa(section.Count)
+			line = pad(line, RailWidth-len(number)) + count.Render(number)
+		}
+		out[i] = pad(line, RailWidth)
+	}
+	return out
+}
+
+// Bar draws the index as two rows across the top of a narrow screen: the sections, and a rule
+// that is heavy under the one being read. Where the names do not fit, it names that one alone.
 func Bar(sections []Section, active, limit int, s theme.Styles) []string {
 	names := make([]string, len(sections))
 	total := 0
