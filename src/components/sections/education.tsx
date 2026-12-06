@@ -1,22 +1,19 @@
-import { SectionHeader } from "@/components/ui/section-header";
-import { TimelineItem } from "@/components/ui/timeline-item";
-import type { Education as EducationType } from "@/lib/types";
+import { RecordItem, RecordTitle } from "@/components/ui/record";
+import { Section } from "@/components/ui/section";
+import { dateRange } from "@/lib/format";
+import type { Education as EducationData } from "@/lib/types";
 
-export function Education({ education }: { education: EducationType }) {
+export function Education({ education }: { education: EducationData }) {
   return (
-    <div>
-      <SectionHeader command="cat /etc/education" id="education" />
-      <div className="space-y-0">
-        {education.items.map((item) => (
-          <TimelineItem
-            key={item.institution}
-            title={item.institution}
-            subtitle={`${item.degree} | CGPA ${item.cgpa}`}
-            dateRange={`${item.start} – ${item.end}`}
-            description=""
-          />
-        ))}
-      </div>
-    </div>
+    <Section id="education">
+      {education.items.map((school) => (
+        <RecordItem key={school.institution} when={[dateRange(school.start, school.end)]}>
+          <RecordTitle>{school.institution}</RecordTitle>
+          <p className="record-role">
+            {school.degree}, CGPA {school.cgpa}
+          </p>
+        </RecordItem>
+      ))}
+    </Section>
   );
 }

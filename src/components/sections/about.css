@@ -1,0 +1,31 @@
+/* About: short paragraphs, two columns where there is room. */
+.prose {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 1.125rem clamp(2rem, 4vw, 3.5rem);
+  color: var(--subtext1);
+}
+
+.prose p {
+  max-inline-size: 34em;
+}
+
+/* The films, anime and books the text mentions link to where Dhev keeps them. */
+.inline-link {
+  position: relative;
+  color: var(--text);
+  text-decoration-line: underline;
+  text-decoration-color: var(--mauve);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
+.inline-link::after {
+  content: "";
+  position: absolute;
+  inset: -0.375rem -0.125rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .inline-link:hover { color: var(--mauve); }
+}

@@ -6,10 +6,17 @@ export interface Identity {
   email: string;
   title: string;
   tagline: string;
+  resume_url?: string;
 }
 
 export interface About {
   paragraphs: string[];
+}
+
+export interface Role {
+  title: string;
+  start: string;
+  end: string;
 }
 
 export interface ExperienceItem {
@@ -18,7 +25,8 @@ export interface ExperienceItem {
   role: string;
   start: string;
   end: string;
-  roles?: { title: string; start: string; end: string }[];
+  /** The titles held at the company, newest first. Absent when there was only one. */
+  roles?: Role[];
   description: string;
 }
 
@@ -62,9 +70,27 @@ export interface LinkItem {
   label: string;
   url: string;
   icon: string;
+  /** A record of what Dhev watches and reads, not a way to reach him. */
   personal?: boolean;
 }
 
 export interface Links {
   items: LinkItem[];
+}
+
+/** The fields of a GitHub repository the page shows or searches. */
+export interface Repo {
+  name: string;
+  description: string | null;
+  html_url: string;
+  language: string | null;
+  topics: string[];
+  fork: boolean;
+}
+
+/** The repository list saved by scripts/snapshot-repos.mjs. */
+export interface RepoSnapshot {
+  user: string;
+  fetched_at: string;
+  repos: Repo[];
 }

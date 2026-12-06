@@ -1,0 +1,154 @@
+/*
+ * The hero. The name is the largest thing on the page by a wide margin; everything under it is
+ * text size.
+ */
+.hero {
+  padding-block: clamp(4.5rem, 2rem + 10vh, 9rem) clamp(2.5rem, 1.5rem + 4vh, 4rem);
+}
+
+
+.hero-name {
+  font-family: var(--font-mono);
+  font-size: clamp(2.5rem, 0.5rem + 10.4vw, 7rem);
+  font-weight: 700;
+  font-stretch: 112.5%;
+  line-height: 0.92;
+  letter-spacing: -0.045em;
+  color: var(--text);
+  text-wrap: nowrap;
+}
+
+.hero-line {
+  display: block;
+}
+
+/* One line of the name. A box of its own, so the typing below can clip it. */
+.hero-typed {
+  display: inline-block;
+}
+
+.hero-cursor {
+  display: inline-block;
+  inline-size: 0.09em;
+  block-size: 0.72em;
+  margin-inline-start: 0.06em;
+  translate: 0 0.04em;
+  background: var(--peach);
+}
+
+/*
+ * The name types itself in once, then the cursor blinks for good. It is all CSS over the whole
+ * name already in the markup: each line is clipped open a character at a time, exact because the
+ * face is monospaced, and the cursor steps along with it. Nothing changes size, and with reduced
+ * motion the name is simply there beside a steady cursor.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-name {
+    --key: 50ms;
+    --first-at: 150ms;
+    /* One more beat for the line break. */
+    --last-at: calc(var(--first-at) + var(--first-beats) * var(--key));
+    --typed-at: calc(var(--last-at) + var(--last-len) * var(--key));
+    /* How far one character advances: a cell of the monospace, less the tracking. */
+    --cell: calc(1ch - 0.045em);
+  }
+
+  .hero-line:first-child .hero-typed {
+    animation: hero-type calc(var(--first-len) * var(--key)) steps(var(--first-len), end) var(--first-at) backwards;
+  }
+
+  .hero-line:last-child .hero-typed {
+    animation: hero-type calc(var(--last-len) * var(--key)) steps(var(--last-len), end) var(--last-at) backwards;
+  }
+
+  /*
+   * The later animation in the list wins while it runs, so the first line's comes last. It runs
+   * one beat longer than the typing, which leaves the cursor after the first name for the line break.
+   */
+  .hero-cursor {
+    animation:
+      hero-cursor-last calc(var(--last-len) * var(--key)) steps(var(--last-len), end) var(--last-at) backwards,
+      hero-cursor-first calc(var(--first-beats) * var(--key)) steps(var(--first-beats), end) var(--first-at) backwards,
+      hero-blink 1.06s step-end var(--typed-at) infinite;
+  }
+}
+
+@keyframes hero-type {
+  from { clip-path: inset(-0.5em 100% -0.5em -0.5em); }
+  to { clip-path: inset(-0.5em 0% -0.5em -0.5em); }
+}
+
+/* The cursor rests after the last name, so the first line is one line up and to the left. */
+@keyframes hero-cursor-first {
+  from { transform: translate(calc(var(--last-len) * var(--cell) * -1), -1lh); }
+  to { transform: translate(calc((var(--first-beats) - var(--last-len)) * var(--cell)), -1lh); }
+}
+
+@keyframes hero-cursor-last {
+  from { transform: translate(calc(var(--last-len) * var(--cell) * -1), 0); }
+  to { transform: translate(0, 0); }
+}
+
+@keyframes hero-blink {
+  50% { opacity: 0; }
+}
+
+.hero-lead {
+  max-inline-size: 34ch;
+  margin-block-start: 2rem;
+  font-size: clamp(1.3125rem, 1.2rem + 0.5vw, 1.5rem);
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: var(--subtext1);
+}
+
+.hero-meta {
+  margin-block-start: 1rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  line-height: 1.7;
+  color: var(--subtext0);
+}
+
+.hero-sep { color: var(--overlay1); }
+.hero-time { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hero-time[data-pending] { visibility: hidden; }
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  margin-block-start: 2.5rem;
+}
+
+.hero-link {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  color: var(--blue);
+  text-decoration-line: underline;
+  text-decoration-color: var(--surface1);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.35em;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hero-link:hover { text-decoration-color: var(--blue); }
+}
+
+/* Text links keep their size on the page and take touches from a taller area around them. */
+.hero-link {
+  position: relative;
+}
+
+.hero-link::after {
+  content: "";
+  position: absolute;
+  inset: -0.75rem -0.375rem;
+}
+
+.hero-note {
+  margin-block-start: 0.75rem;
+  font-size: var(--text-ui);
+  color: var(--subtext0);
+}

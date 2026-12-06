@@ -1,0 +1,149 @@
+/* Repositories: where the list came from, then an index. */
+.repo-source {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-s);
+  color: var(--subtext0);
+}
+
+.repo-source::before {
+  content: "";
+  display: inline-block;
+  inline-size: 0.4375rem;
+  block-size: 0.4375rem;
+  margin-inline-end: 0.5rem;
+  border-radius: 50%;
+  background: var(--overlay1);
+}
+
+.repo-source[data-kind="live"]::before {
+  background: var(--green);
+}
+
+/*
+ * The index reads down its columns. Rows carry their own side padding instead of a column gap,
+ * so the pointer is always over a row while it crosses the index.
+ */
+.repo-index {
+  --tip: 4.5rem;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows-3), auto);
+  grid-auto-flow: column;
+  padding-block-end: var(--tip);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+}
+
+.repo-index li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.625rem;
+  padding: 0.4375rem 2.5rem 0.4375rem 0;
+}
+
+.repo-index a {
+  position: relative;
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+}
+
+/* The names keep their size and take touches from a taller area around them. */
+.repo-index a::after {
+  content: "";
+  position: absolute;
+  inset: -0.625rem -0.25rem;
+}
+
+.repo-leader {
+  flex: 1 0 1rem;
+  border-block-end: 1px dotted var(--surface1);
+  translate: 0 -0.25em;
+}
+
+.repo-lang {
+  margin-inline-start: auto;
+  color: var(--subtext0);
+  white-space: nowrap;
+}
+
+/* What the repository is: one reserved line under the index, so nothing moves when it changes. */
+.repo-tip {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: 0;
+  block-size: calc(var(--tip) - 0.75rem);
+  padding-block-start: 0.75rem;
+  border-block-start: var(--rule);
+  overflow: hidden;
+  visibility: hidden;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--subtext1);
+}
+
+.repo-tip b {
+  margin-inline-end: 0.875rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  font-weight: 600;
+  color: var(--peach);
+}
+
+@media (hover: hover) and (width >= 48rem) {
+  .repo-index li:is(:hover, :focus-within) > .repo-tip,
+  .repo-index:not(:has(li:is(:hover, :focus-within))) > li:first-child > .repo-tip {
+    visibility: visible;
+  }
+
+  .repo-index li:is(:hover, :focus-within) > a,
+  .repo-index:not(:has(li:is(:hover, :focus-within))) > li:first-child > a {
+    color: var(--peach);
+  }
+}
+
+/* No pointer to hover with, or a narrow page: each name carries one line of what it is. */
+@media (hover: none), (width < 48rem) {
+  .repo-index {
+    padding-block-end: 0;
+  }
+
+  .repo-tip {
+    position: static;
+    flex: 0 0 100%;
+    block-size: auto;
+    padding: 0;
+    border: 0;
+    visibility: visible;
+    font-size: 0.875rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--subtext0);
+  }
+
+  .repo-tip b {
+    display: none;
+  }
+}
+
+@media (width < 62rem) {
+  .repo-index {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(var(--rows-2), auto);
+  }
+}
+
+@media (width < 48rem) {
+  .repo-index {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-auto-flow: row;
+  }
+
+  .repo-index li {
+    padding-inline-end: 0;
+  }
+}

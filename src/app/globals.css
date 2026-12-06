@@ -1,62 +1,278 @@
-@import "tailwindcss";
+/*
+ * dhev.dev. Tokens, the reset and the pieces every part of the page shares.
+ * The design is recorded in DESIGN.md at the repository root.
+ */
 
-@theme {
-  --color-base: #1e1e2e;
-  --color-mantle: #181825;
-  --color-crust: #11111b;
-  --color-surface0: #313244;
-  --color-surface1: #45475a;
-  --color-surface2: #585b70;
-  --color-overlay0: #6c7086;
-  --color-overlay1: #7f849c;
-  --color-subtext0: #a6adc8;
-  --color-subtext1: #bac2de;
-  --color-text: #cdd6f4;
-  --color-lavender: #b4befe;
-  --color-blue: #89b4fa;
-  --color-sapphire: #74c7ec;
-  --color-teal: #94e2d5;
-  --color-green: #a6e3a1;
-  --color-yellow: #f9e2af;
-  --color-peach: #fab387;
-  --color-maroon: #eba0ac;
-  --color-red: #f38ba8;
-  --color-mauve: #cba6f7;
-  --color-pink: #f5c2e7;
-  --color-flamingo: #f2cdcd;
-  --color-rosewater: #f5e0dc;
-
-  --font-mono: var(--font-jetbrains), "JetBrains Mono", "Fira Code", ui-monospace, monospace;
-}
-
-@layer base {
-  * {
+/* Everything below the reset is unlayered, so it wins over it whatever its specificity. */
+@layer reset {
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    box-sizing: border-box;
     margin: 0;
     padding: 0;
-    box-sizing: border-box;
+    border: 0 solid;
+  }
+
+  /* Grid and flex children may shrink below their content, so long words wrap instead of overflowing. */
+  body,
+  body *,
+  body *::before,
+  body *::after {
+    min-width: 0;
   }
 
   html {
-    scroll-behavior: smooth;
-    scroll-padding-top: 5rem;
+    line-height: 1.5;
+    tab-size: 4;
+    scrollbar-gutter: stable;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
   }
 
-  body {
-    background-color: var(--color-base);
-    color: var(--color-subtext0);
-    font-family: var(--font-mono);
-    font-size: 16px;
-    line-height: 1.75;
-    -webkit-font-smoothing: antialiased;
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-size: inherit;
+    font-weight: inherit;
+    text-wrap: balance;
   }
 
-  ::selection {
-    background-color: var(--color-surface1);
-    color: var(--color-text);
+  a {
+    color: inherit;
+    text-decoration: inherit;
+  }
+
+  b,
+  strong {
+    font-weight: bolder;
+  }
+
+  ol,
+  ul {
+    list-style: none;
+  }
+
+  svg {
+    display: block;
+    vertical-align: middle;
+  }
+
+  button,
+  input {
+    border-radius: 0;
+    background-color: transparent;
+    color: inherit;
+    font: inherit;
+    font-feature-settings: inherit;
+    font-variation-settings: inherit;
+    letter-spacing: inherit;
+  }
+
+  button {
+    appearance: button;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  button,
+  a {
+    touch-action: manipulation;
+  }
+
+  /* Below 16px, iOS zooms the page when a field takes focus. */
+  input {
+    font-size: max(16px, 1rem);
+  }
+
+  ::placeholder {
+    opacity: 1;
   }
 }
 
-@keyframes blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0; }
+/* Catppuccin Mocha, in hex to match the SSH app (ssh/internal/theme/theme.go). */
+:root {
+  --base: #1e1e2e;
+  --mantle: #181825;
+  --crust: #11111b;
+  --surface0: #313244;
+  --surface1: #45475a;
+  --overlay1: #7f849c;
+  --overlay2: #9399b2;
+  --subtext0: #a6adc8;
+  --subtext1: #bac2de;
+  --text: #cdd6f4;
+  --peach: #fab387;
+  --green: #a6e3a1;
+  --blue: #89b4fa;
+  --mauve: #cba6f7;
+
+  --font-mono: var(--face-mono), ui-monospace, "SF Mono", Menlo, monospace;
+  --font-sans: var(--face-sans), ui-sans-serif, system-ui, sans-serif;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+  --gutter: clamp(1rem, 0.25rem + 3.2vw, 2rem);
+  --content: 80rem;
+  /* Mono text runs wide, so its sizes sit a step under the sans sizes beside them. */
+  --text-mono-s: 0.75rem;
+  --text-mono: 0.8125rem;
+  --text-ui: 0.9375rem;
+  --text-body: 1.0625rem;
+
+  /* The columns records and the career chart share, so a span starts where a job's text does. */
+  --rail: 13rem;
+  --when: 11.5rem;
+  --gap: 2.5rem;
+  --rule: 1px solid var(--surface0);
+
+  color-scheme: dark;
+  background: var(--base);
+}
+
+body {
+  min-height: 100svh;
+  background: var(--base);
+  color: var(--subtext0);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: 1.6;
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background: var(--peach);
+  color: var(--crust);
+}
+
+:focus-visible {
+  outline: 2px solid var(--peach);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
+/* Sections and jobs take focus when search jumps to them, without a ring around the whole block. */
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
+:where(section[id], article[id]) {
+  scroll-margin-block-start: 1.5rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: absolute;
+  inset-block-start: 0.75rem;
+  inset-inline-start: 0.75rem;
+  z-index: 50;
+  padding: 0.625rem 1rem;
+  border: 1px solid var(--surface1);
+  border-radius: 0.375rem;
+  background: var(--mantle);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1;
+  transform: translateY(-300%);
+}
+
+.skip-link:focus-visible {
+  transform: none;
+}
+
+/* The page: one centred column, with the index beside the sections where there is room. */
+.page {
+  padding-block-end: 7rem;
+}
+
+.wrap {
+  inline-size: min(100% - var(--gutter) * 2, var(--content));
+  margin-inline: auto;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, 1fr);
+  column-gap: clamp(2rem, 5vw, 5rem);
+  align-items: start;
+}
+
+.main {
+  grid-column: 2;
+}
+
+@media (width < 62rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .main {
+    grid-column: 1;
+  }
+}
+
+/* A row of plain links, such as the ones under the address in Contact. */
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.75rem;
+}
+
+.links a {
+  position: relative;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  color: var(--subtext1);
+  text-decoration-line: underline;
+  text-decoration-color: var(--surface1);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.35em;
+}
+
+/* Text links keep their size on the page and take touches from a taller area around them. */
+.links a::after {
+  content: "";
+  position: absolute;
+  inset: -0.75rem -0.375rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .links a:hover {
+    color: var(--text);
+    text-decoration-color: var(--peach);
+  }
+}
+
+/* A link inside a line of small mono text. */
+.text-link {
+  position: relative;
+  color: var(--blue);
+  text-decoration-line: underline;
+  text-decoration-color: var(--surface1);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+
+.text-link::after {
+  content: "";
+  position: absolute;
+  inset: -0.625rem -0.25rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .text-link:hover { text-decoration-color: var(--blue); }
 }

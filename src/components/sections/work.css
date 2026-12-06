@@ -1,0 +1,37 @@
+/* The roles held at one company: a small table, newest first. Green is the one held now. */
+.roles {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 1.75rem;
+  max-inline-size: 62ch;
+  margin-block-start: 1rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  color: var(--subtext0);
+}
+
+.roles li {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  align-items: baseline;
+  padding-block: 0.4375rem;
+  border-block-start: var(--rule);
+}
+
+.roles li:last-child {
+  border-block-end: var(--rule);
+}
+
+.roles-title {
+  font-weight: 600;
+  color: var(--subtext1);
+}
+
+.roles li[data-current] .roles-title {
+  color: var(--green);
+}
+
+.roles-when {
+  font-variant-numeric: tabular-nums;
+}

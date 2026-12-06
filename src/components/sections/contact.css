@@ -1,0 +1,22 @@
+/* Contact. */
+.contact-email a {
+  font-family: var(--font-mono);
+  font-size: clamp(1.375rem, 1rem + 1.8vw, 2.125rem);
+  font-weight: 700;
+  font-stretch: 112.5%;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+  color: var(--text);
+  text-decoration-line: underline;
+  text-decoration-color: var(--peach);
+  text-decoration-thickness: 0.07em;
+  text-underline-offset: 0.16em;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .contact-email a:hover { color: var(--peach); }
+}
+
+.contact-links {
+  margin-block-start: 1.5rem;
+}

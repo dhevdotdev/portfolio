@@ -1,0 +1,71 @@
+/* The index: every section with how much it holds, sticky beside the page where there is room. */
+.rail {
+  position: sticky;
+  inset-block-start: 1.5rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+}
+
+.rail > ol {
+  margin-block-end: 1rem;
+  border-block-start: var(--rule);
+}
+
+.rail > ol > li {
+  border-block-end: var(--rule);
+}
+
+.rail a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-block-size: 2.5rem;
+  padding-inline-start: 0.875rem;
+  color: var(--subtext0);
+  text-decoration: none;
+  box-shadow: inset 2px 0 0 transparent;
+}
+
+.rail-count {
+  color: var(--overlay2);
+  font-variant-numeric: tabular-nums;
+}
+
+.rail a[aria-current] {
+  color: var(--text);
+  box-shadow: inset 2px 0 0 var(--peach);
+}
+
+.rail a[aria-current] .rail-count {
+  color: var(--peach);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rail a:hover { color: var(--text); }
+}
+
+/* Below the width where the index fits beside the content, it becomes a list above it. */
+@media (width < 62rem) {
+  .rail {
+    position: static;
+    padding-block-end: 2.5rem;
+  }
+
+  .rail > ol {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    column-gap: 1.5rem;
+    border-block-start: 0;
+  }
+
+  .rail a {
+    min-block-size: 2.75rem;
+    padding-inline-start: 0;
+    box-shadow: none;
+  }
+
+  .rail a[aria-current] {
+    box-shadow: none;
+  }
+}

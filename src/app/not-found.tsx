@@ -1,22 +1,22 @@
-import { TerminalPrompt } from "@/components/ui/terminal-prompt";
+import type { Metadata } from "next";
+import Link from "next/link";
+import "./not-found.css";
+
+export const metadata: Metadata = {
+  title: "Page not found",
+  robots: { index: false, follow: false },
+};
 
 export default function NotFound() {
   return (
-    <main className="min-h-screen flex items-center justify-center px-6">
-      <div className="text-center">
-        <div className="mb-4">
-          <TerminalPrompt command="cd ???" />
-        </div>
-        <p className="text-red text-sm mb-2">
-          bash: page: command not found
-        </p>
-        <a
-          href="/"
-          className="text-xs text-overlay0 hover:text-peach transition-colors"
-        >
-          cd ~
-        </a>
-      </div>
+    <main className="not-found wrap">
+      <h1>Page not found</h1>
+      <p>Nothing lives at this address.</p>
+      <ul className="links">
+        <li>
+          <Link href="/">Back to the home page</Link>
+        </li>
+      </ul>
     </main>
   );
 }

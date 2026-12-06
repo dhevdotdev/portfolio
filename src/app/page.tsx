@@ -1,26 +1,25 @@
-import {
-  getIdentity,
-  getAbout,
-  getExperience,
-  getEducation,
-  getAchievements,
-  getSkills,
-  getLinks,
-} from "@/lib/data";
-
-import { Header } from "@/components/layout/header";
-import { Footer } from "@/components/layout/footer";
-import { SectionWrapper } from "@/components/layout/section-wrapper";
-
-import { Hero } from "@/components/sections/hero";
+import { CommandPalette } from "@/components/layout/command-palette";
+import { SectionRail } from "@/components/layout/section-rail";
+import { RepoFeedProvider } from "@/components/repo-feed";
 import { About } from "@/components/sections/about";
-import { Experience } from "@/components/sections/experience";
+import { Contact } from "@/components/sections/contact";
 import { Education } from "@/components/sections/education";
-import { Achievements } from "@/components/sections/achievements";
-import { Skills } from "@/components/sections/skills";
-import { LinksSection } from "@/components/sections/links-section";
-import { Resume } from "@/components/sections/resume";
-import { GithubActivity } from "@/components/sections/github-activity";
+import { Hero } from "@/components/sections/hero";
+import { Notable } from "@/components/sections/notable";
+import { Repositories } from "@/components/sections/repositories";
+import { Stack } from "@/components/sections/stack";
+import { Work } from "@/components/sections/work";
+import {
+  getAbout,
+  getAchievements,
+  getEducation,
+  getExperience,
+  getIdentity,
+  getLinks,
+  getSkills,
+} from "@/lib/data";
+import type { SectionCounts } from "@/lib/sections";
+import repoSnapshot from "@/snapshots/github-repos.json";
 
 export default function Home() {
   const identity = getIdentity();
@@ -31,46 +30,39 @@ export default function Home() {
   const skills = getSkills();
   const links = getLinks();
 
+  // The repository count is added in the browser, where the list may be newer than the build.
+  const counts: SectionCounts = {
+    work: experience.items.length,
+    education: education.items.length,
+    notable: achievements.items.length,
+    stack: skills.groups.reduce((total, group) => total + group.items.length, 0),
+  };
+
   return (
-    <>
-      <Header />
-      <main className="max-w-3xl mx-auto px-6">
-        <Hero identity={identity} />
+    <RepoFeedProvider snapshot={repoSnapshot}>
+      <a className="skip-link" href="#about">
+        Skip to the content
+      </a>
+      <div className="page">
+        <header className="wrap">
+          <Hero identity={identity} />
+        </header>
 
-        <SectionWrapper id="about">
-          <About about={about} />
-        </SectionWrapper>
-
-        <SectionWrapper id="experience">
-          <Experience experience={experience} />
-        </SectionWrapper>
-
-        <SectionWrapper>
-          <Education education={education} />
-        </SectionWrapper>
-
-        <SectionWrapper id="achievements">
-          <Achievements achievements={achievements} />
-        </SectionWrapper>
-
-        <SectionWrapper id="skills">
-          <Skills skills={skills} />
-        </SectionWrapper>
-
-        <SectionWrapper id="links">
-          <LinksSection links={links} />
-        </SectionWrapper>
-
-        <SectionWrapper id="resume">
-          <Resume />
-        </SectionWrapper>
-
-        <SectionWrapper>
-          <GithubActivity />
-        </SectionWrapper>
-
-      </main>
-      <Footer />
-    </>
+        <div className="layout wrap">
+          <SectionRail counts={counts} />
+          <main className="main">
+            <About about={about} links={links} />
+            {/* The page is static, so "now" is when it was built: also when "Present" was last true. */}
+            <Work experience={experience} education={education} skills={skills} now={new Date()} />
+            <Education education={education} />
+            <Notable achievements={achievements} />
+            <Stack skills={skills} />
+            <Repositories />
+            <Contact identity={identity} links={links} />
+          </main>
+        </div>
+      </div>
+      <CommandPalette data={{ identity, experience, links }} />
+    </RepoFeedProvider>
   );
 }

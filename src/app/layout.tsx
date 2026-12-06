@@ -1,20 +1,26 @@
-import type { Metadata } from "next";
-import { JetBrains_Mono } from "next/font/google";
-import { BootScreen } from "@/components/layout/boot-screen";
-import { getIdentity, getAbout, getSkills, getLinks } from "@/lib/data";
+import type { Metadata, Viewport } from "next";
+import { Instrument_Sans, Martian_Mono } from "next/font/google";
+import { getAbout, getIdentity, getLinks, getSkills } from "@/lib/data";
 import "./globals.css";
 
-const jetbrains = JetBrains_Mono({
+// Exposed as --face-mono and --face-sans; globals.css builds the font stacks on them.
+const mono = Martian_Mono({
   subsets: ["latin"],
-  variable: "--font-jetbrains",
+  axes: ["wdth"],
+  variable: "--face-mono",
   display: "swap",
 });
+const sans = Instrument_Sans({ subsets: ["latin"], variable: "--face-sans", display: "swap" });
 
-export async function generateMetadata(): Promise<Metadata> {
+export const viewport: Viewport = {
+  themeColor: "#1e1e2e",
+  colorScheme: "dark",
+};
+
+export function generateMetadata(): Metadata {
   const identity = getIdentity();
-  const about = getAbout();
   const title = `${identity.handle} — ${identity.title}`;
-  const description = about.paragraphs[0];
+  const description = getAbout().paragraphs[0];
   const url = `https://${identity.domain}`;
 
   return {
@@ -38,18 +44,8 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   const identity = getIdentity();
-  const skills = getSkills();
-  const links = getLinks();
-
-  const knowsAbout = skills.groups.flatMap((g) => g.items);
-  const sameAs = links.items.map((l) => l.url);
-
   const jsonLd = JSON.stringify({
     "@context": "https://schema.org",
     "@type": "Person",
@@ -57,19 +53,16 @@ export default async function RootLayout({
     url: `https://${identity.domain}`,
     email: identity.email,
     jobTitle: identity.title,
-    sameAs,
-    knowsAbout,
+    sameAs: getLinks().items.map((link) => link.url),
+    knowsAbout: getSkills().groups.flatMap((group) => group.items),
   });
 
   return (
-    <html lang="en" className={jetbrains.variable}>
+    <html lang="en" className={`${mono.variable} ${sans.variable}`}>
       <head>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
       </head>
-      <body className="font-mono">
-        <BootScreen />
-        {children}
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

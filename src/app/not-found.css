@@ -1,0 +1,27 @@
+/* The 404 page: the hero's voice at a size that does not compete with the real one. */
+.not-found {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 1rem;
+  min-block-size: 100svh;
+  padding-block: 4rem;
+}
+
+.not-found h1 {
+  font-family: var(--font-mono);
+  font-size: clamp(1.75rem, 1rem + 3.6vw, 3rem);
+  font-weight: 700;
+  font-stretch: 112.5%;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  color: var(--text);
+}
+
+.not-found p {
+  color: var(--subtext1);
+}
+
+.not-found .links {
+  margin-block-start: 1rem;
+}

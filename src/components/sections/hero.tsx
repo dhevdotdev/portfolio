@@ -1,78 +1,58 @@
-"use client";
-
-import { useState, useEffect } from "react";
-import { CursorBlink } from "@/components/ui/cursor-blink";
+import { CopyCommand } from "@/components/ui/copy-command";
+import type { CSSVars } from "@/lib/css-vars";
+import { resumePath, sshCommand, typeset } from "@/lib/format";
 import type { Identity } from "@/lib/types";
+import { HeroClock } from "./hero-clock";
+import "./hero.css";
 
-const ASCII_NAME = `      _  _                     _
-   __| || |__    ___  __   __ | |
-  / _\` || '_ \\  / _ \\ \\ \\ / / (_)
- | (_| || | | ||  __/  \\ V /   _
-  \\__,_||_| |_| \\___|   \\_/   (_)`;
-
+/**
+ * The name on two lines with a block cursor, the tagline, a meta line with the local time, the
+ * ssh command as the main action, then the resume and the address. The whole name is in the
+ * markup; typing it in is CSS over that text, so it reads once and shows without script.
+ */
 export function Hero({ identity }: { identity: Identity }) {
-  const fullText = identity.name;
-  const [displayed, setDisplayed] = useState("");
-
-  useEffect(() => {
-    let i = 0;
-    let interval: ReturnType<typeof setInterval>;
-    const timeout = setTimeout(() => {
-      interval = setInterval(() => {
-        i++;
-        setDisplayed(fullText.slice(0, i));
-        if (i >= fullText.length) {
-          clearInterval(interval);
-        }
-      }, 60);
-    }, 2000);
-    return () => {
-      clearTimeout(timeout);
-      clearInterval(interval);
-    };
-  }, [fullText]);
+  const [first, ...rest] = identity.name.split(" ");
+  const last = rest.join(" ");
+  const resume = resumePath(identity);
+  // The first line takes one beat more than it has characters: the line break.
+  const typing: CSSVars = {
+    "--first-len": first.length,
+    "--first-beats": first.length + 1,
+    "--last-len": last.length,
+  };
 
   return (
-    <section className="pt-24 sm:pt-32 pb-6">
-      <div className="mb-6 hidden sm:block select-none overflow-x-auto">
-        <pre className="text-peach text-sm md:text-[1rem] leading-snug">
-          {ASCII_NAME}
-        </pre>
-        <p className="text-overlay1 text-sm mt-3 pl-1">
-          backend systems, infrastructure, and the
-          <br />
-          occasional 2am dotfile rewrite.
-        </p>
-      </div>
-
-      <div className="mb-2 text-[1rem]">
-        <span className="text-green">dhev</span>
-        <span className="text-subtext0">@</span>
-        <span className="text-blue">dev</span>
-        <span className="text-subtext0">:~$ </span>
-        <span className="text-subtext1">whoami</span>
-      </div>
-
-      <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold text-text mb-3 tracking-tight flex items-center">
-        <span>{displayed}</span>
-        <CursorBlink />
+    <section className="hero" id="top">
+      <h1 className="hero-name" style={typing}>
+        <span className="hero-line">
+          <span className="hero-typed">{first}</span>
+        </span>{" "}
+        <span className="hero-line">
+          <span className="hero-typed">{last}</span>
+          <span className="hero-cursor" aria-hidden="true" />
+        </span>
       </h1>
 
-      <p className="text-xl text-mauve mb-2">{identity.title}</p>
+      <p className="hero-lead">{typeset(identity.tagline)}</p>
 
-      <p className="text-sm text-subtext1 mb-2 font-mono">
+      <p className="hero-meta">
+        <span>{identity.title}</span>
+        <span className="hero-sep" aria-hidden="true"> / </span>
         <span>{identity.location}</span>
-        <span className="text-surface2 mx-2">·</span>
-        <a href={`mailto:${identity.email}`} className="text-subtext1 hover:text-peach transition-colors">{identity.email}</a>
-      </p>
-      <p className="text-sm text-surface2 mb-4">
-        also on your terminal —{" "}
-        <code className="text-subtext0">ssh ssh.dhev.dev</code>
+        <span className="hero-sep" aria-hidden="true"> / </span>
+        <HeroClock />
       </p>
 
-      <p className="text-[1rem] text-subtext0 max-w-lg leading-relaxed sm:hidden">
-        {identity.tagline}
-      </p>
+      <div className="hero-actions">
+        <CopyCommand command={sshCommand(identity)} />
+        <a className="hero-link" href={resume}>
+          {resume.replace(/^\//, "")}
+        </a>
+        <a className="hero-link" href={`mailto:${identity.email}`}>
+          {identity.email}
+        </a>
+      </div>
+      <p className="hero-note">This site also runs in your terminal.</p>
     </section>
   );
 }
