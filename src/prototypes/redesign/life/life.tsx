@@ -17,7 +17,7 @@ import "./life.css";
 const KEPT: Record<string, { name: string; kind: string; phrase: RegExp }> = {
   trakt: { name: "Trakt", kind: "Films and shows", phrase: /\bart films\b|\bfilms\b/i },
   anilist: { name: "AniList", kind: "Anime", phrase: /\banime\b/i },
-  hardcover: { name: "Hardcover", kind: "Books", phrase: /\bbooks\b/i },
+  hardcover: { name: "Hardcover", kind: "Books", phrase: /\bbooks\b|\breading\b/i },
 };
 
 export interface Pastime {

@@ -114,7 +114,17 @@
   background: var(--green);
 }
 
-.ra-career li[data-year-only] .ra-career-bar {
+.ra-career li[data-fade-start] .ra-career-bar {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade));
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade));
+}
+
+.ra-career li[data-fade-end] .ra-career-bar {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--fade)), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--fade)), transparent);
+}
+
+.ra-career li[data-fade-start][data-fade-end] .ra-career-bar {
   -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
   mask-image: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
 }

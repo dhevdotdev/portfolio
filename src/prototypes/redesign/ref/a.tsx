@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { dateRange, describeSource, monthNumber, useRepoFeed, type CSSVars, type PortfolioData } from "../shared";
 import {
-  About,
   Contact,
   Education,
   Jobs,
@@ -16,6 +15,7 @@ import {
   baseSections,
   isOpen,
 } from "./kit";
+import { AboutLinked } from "../life/life";
 import "./a.css";
 
 interface CareerSpan {
@@ -28,8 +28,9 @@ interface CareerSpan {
   open: boolean;
   /** A role inside the job above it. */
   child: boolean;
-  /** Dated to the year only, so the months at each end are not known. */
-  yearOnly: boolean;
+  /** Each end dated to the year only, so its month is not known and the bar fades there. */
+  fadeStart: boolean;
+  fadeEnd: boolean;
 }
 
 /** The degree, the jobs and the roles within them as spans, oldest first. */
@@ -38,7 +39,8 @@ function careerSpans(data: PortfolioData, now: number): CareerSpan[] {
     start: monthNumber(start, "start"),
     end: isOpen(end) ? now : monthNumber(end, "end") + 1,
     open: isOpen(end),
-    yearOnly: !/^[A-Za-z]{3}/.test(start),
+    fadeStart: !/^[A-Za-z]{3}/.test(start),
+    fadeEnd: !isOpen(end) && !/^[A-Za-z]{3}/.test(end),
     when: dateRange(start, end),
   });
   const groups: CareerSpan[][] = [
@@ -154,7 +156,8 @@ export function CareerTrace({
                 style={bar}
                 data-child={span.child || undefined}
                 data-open={span.open || undefined}
-                data-year-only={span.yearOnly || undefined}
+                data-fade-start={span.fadeStart || undefined}
+                data-fade-end={span.fadeEnd || undefined}
               >
                 <span className="ra-career-label">
                   <span>{span.name}</span>
@@ -169,9 +172,8 @@ export function CareerTrace({
         </ol>
         {lane?.(shared)}
       </div>
-      {(spans.some((s) => s.yearOnly) || laneNote) && (
+      {laneNote && (
         <p className="ra-legend" aria-hidden="true">
-          {spans.some((s) => s.yearOnly) && "A faded end is a date known only to the year. "}
           {laneNote}
         </p>
       )}
@@ -345,7 +347,7 @@ export function RefTrace({ data }: { data: PortfolioData }) {
 
   return (
     <Shell data={data} variant="a" sections={baseSections(data, repos.length)} repos={repos} footer={<PageTrace />}>
-      <About data={data} />
+      <AboutLinked data={data} />
 
       <Section id="work" title="Work">
         <CareerTrace data={data} />
@@ -364,7 +366,7 @@ export function RefTrace({ data }: { data: PortfolioData }) {
         <RepoIndex repos={repos} />
       </Section>
 
-      <Contact data={data} everyLink />
+      <Contact data={data} />
     </Shell>
   );
 }
