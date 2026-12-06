@@ -1,5 +1,7 @@
-// Package tui is the app itself: one page that scrolls, with an index of its sections. It is
-// the web page (src/app/page.tsx) in a terminal, and follows the same DESIGN.md.
+// Package tui is the app itself: the hero, then one section to a screen, with an index of the
+// sections beside them. It is the web page (src/app/page.tsx) in a terminal, and follows the
+// same DESIGN.md. Over SSH every redrawn row crosses the network, so moving between sections
+// swaps whole screens instead of scrolling a long page row by row.
 package tui
 
 import (
@@ -77,22 +79,15 @@ type Model struct {
 
 	width, height int
 	frame         frame
-	// sections is the page below the hero, drawn for the current width. starts holds the line
-	// each one's heading is on, and length the length of the whole page with the hero.
+	// sections are drawn for the current width.
 	sections []views.Section
-	starts   []int
-	body     []string
-	hero     int
-	length   int
+	// page is the section on screen, or -1 for the hero.
+	page int
 
-	// top is the first line of the page on screen, and helpTop the first line of the help
-	// while that is open: on a short screen the help scrolls too.
+	// top is the first line of the section on screen, and helpTop the first line of the help
+	// while that is open. Only a section, or help, longer than the screen scrolls.
 	top     int
 	helpTop int
-	// reading is the section a key last went to, or -1 once the page has been scrolled since.
-	// Near the end of the page a section cannot reach the top of the screen, so where the
-	// screen is does not always say which one was asked for.
-	reading int
 	helping bool
 
 	typed    int
@@ -100,7 +95,7 @@ type Model struct {
 }
 
 func NewModel(p *data.Portfolio, width, height int, r *lipgloss.Renderer) Model {
-	m := Model{portfolio: p, styles: theme.NewStyles(r), now: time.Now, reading: -1, cursorOn: true}
+	m := Model{portfolio: p, styles: theme.NewStyles(r), now: time.Now, page: -1, cursorOn: true}
 	m.resize(width, height)
 	return m
 }
@@ -109,32 +104,16 @@ func (m Model) Init() tea.Cmd {
 	return tick(typeFirst)
 }
 
-// resize redraws the page for a new screen size and keeps the place in it.
+// resize redraws the sections for a new screen size and keeps the one on screen.
 func (m *Model) resize(width, height int) {
-	at := m.current()
 	m.width, m.height = width, height
 	if width < 1 || height < 1 {
 		return
 	}
 	m.frame = divide(width, height)
 	m.sections = views.Sections(m.portfolio, m.frame.page, m.now(), m.styles)
-	m.hero = len(m.heroLines())
-
-	m.body, m.starts = nil, nil
-	for i, section := range m.sections {
-		if i > 0 {
-			m.body = append(m.body, "", "")
-		}
-		// A section is gone to by its heading, which is the line under its rule.
-		m.starts = append(m.starts, m.hero+len(m.body)+1)
-		m.body = append(m.body, section.Lines...)
-	}
-	m.body = append(m.body, "")
-	m.length = m.hero + len(m.body)
-
-	// The same section stays on screen, since its line number has changed.
-	if at >= 0 {
-		m.top = m.starts[at]
+	if m.page >= len(m.sections) {
+		m.page = -1
 	}
 	m.top = min(max(m.top, 0), m.last())
 }
@@ -144,30 +123,23 @@ func (m Model) heroLines() []string {
 	return views.Hero(m.portfolio.Identity, m.frame.page, m.frame.rows, state, m.styles)
 }
 
-// last is the furthest the page scrolls.
-func (m Model) last() int {
-	return max(0, m.length-m.frame.rows)
+// lines is the whole of what is on screen: the hero, or one section.
+func (m Model) lines() []string {
+	if m.page < 0 {
+		return m.heroLines()
+	}
+	// A section has a screen to itself, so the rule that parts it from the one before is left out.
+	return m.sections[m.page].Lines[1:]
 }
 
-// current is the section being read, or -1 on the hero.
+// last is the furthest the section on screen scrolls.
+func (m Model) last() int {
+	return max(0, len(m.lines())-m.frame.rows)
+}
+
+// current is the section on screen, or -1 on the hero.
 func (m Model) current() int {
-	if m.reading >= 0 {
-		return m.reading
-	}
-	if len(m.starts) == 0 {
-		return -1
-	}
-	if m.top > 0 && m.top >= m.last() {
-		return len(m.starts) - 1
-	}
-	at := -1
-	for i, start := range m.starts {
-		// A section counts as being read once its heading is near the top of the screen.
-		if start <= m.top+m.frame.rows/3 {
-			at = i
-		}
-	}
-	return at
+	return m.page
 }
 
 // help is the list of keys, drawn for the current width.
@@ -175,16 +147,14 @@ func (m Model) help() []string {
 	return views.Help(m.frame.page, m.styles)
 }
 
-// scrollTo moves whatever is on screen, the page or the help over it, to a line.
+// scrollTo moves whatever is on screen, the section or the help over it, to a line.
 func (m *Model) scrollTo(line int) {
 	if m.helping {
 		m.helpTop = min(max(line, 0), max(0, len(m.help())-m.frame.rows))
 		return
 	}
 	m.top = min(max(line, 0), m.last())
-	m.reading = -1
 }
-
 // at is the line whatever is on screen is scrolled to, and end the furthest it scrolls.
 func (m Model) at() int {
 	if m.helping {
@@ -200,23 +170,22 @@ func (m Model) end() int {
 	return m.last()
 }
 
-// goTo puts a section's heading at the top of the screen, or as near as the page allows.
+// goTo shows a section from its start, or the hero for -1.
 func (m *Model) goTo(section int) {
-	if section < 0 || section >= len(m.starts) {
+	if section < -1 || section >= len(m.sections) {
 		return
 	}
-	m.top = min(m.starts[section], m.last())
-	m.reading = section
+	m.page, m.top = section, 0
 }
 
 // step moves to the next section or the previous one. Past either end it goes to the hero.
 func (m *Model) step(by int) {
-	to := m.current() + by
+	to := m.page + by
 	switch {
-	case to >= len(m.starts), to == -1:
-		m.scrollTo(0)
+	case to >= len(m.sections):
+		m.goTo(-1)
 	case to < -1:
-		m.goTo(len(m.starts) - 1)
+		m.goTo(len(m.sections) - 1)
 	default:
 		m.goTo(to)
 	}
@@ -248,6 +217,14 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.helping = false
 			return m, nil
 		}
+		// The hero fits its screen, so the keys that go down go on to the first section.
+		if !m.helping && m.page < 0 && m.last() == 0 {
+			switch key {
+			case "j", "down", " ", "f", "pgdown", "d", "ctrl+d", "enter":
+				m.goTo(0)
+				return m, nil
+			}
+		}
 		page := max(1, m.frame.rows-2)
 		switch key {
 		case "j", "down":
@@ -267,7 +244,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "G", "end":
 			m.scrollTo(m.end())
 		}
-		// The keys that go to a section leave the page where it is while the help is over it.
+		// The keys that go to a section leave it where it is while the help is over it.
 		if m.helping {
 			return m, nil
 		}
@@ -285,29 +262,18 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// visible is the rows of the page on screen.
+// visible is the rows of the section, or the help, on screen.
 func (m Model) visible() []string {
+	lines := m.lines()
+	from := m.top
 	if m.helping {
-		lines := m.help()
-		from := min(m.helpTop, len(lines))
-		return lines[from:min(len(lines), from+m.frame.rows)]
+		lines, from = m.help(), m.helpTop
 	}
-	var hero []string
-	if m.top < m.hero {
-		hero = m.heroLines()
-	}
-	out := make([]string, 0, m.frame.rows)
-	for line := m.top; line < m.top+m.frame.rows && line < m.length; line++ {
-		if line < m.hero {
-			out = append(out, hero[line])
-		} else {
-			out = append(out, m.body[line-m.hero])
-		}
-	}
-	return out
+	from = min(from, len(lines))
+	return lines[from:min(len(lines), from+m.frame.rows)]
 }
 
-// place says how far down the page the screen is.
+// place says how far down the section the screen is, and nothing where it all fits.
 func (m Model) place() string {
 	switch {
 	case m.end() == 0:
@@ -377,6 +343,7 @@ func (m Model) View() string {
 		// A screen narrower than the footer or a margin still gets rows that fit it.
 		rows[i] = ansi.Truncate(row, m.width, "")
 	}
-	// Words held together with a no-break space are shown with an ordinary one.
-	return strings.ReplaceAll(m.styles.Paint(rows, m.width), "\u00a0", " ")
+	// Words held together with a no-break space are shown with an ordinary one. The terminal's
+	// own background shows through, so the app sits in it like any other program.
+	return strings.ReplaceAll(strings.Join(rows, "\n"), "\u00a0", " ")
 }

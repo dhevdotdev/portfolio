@@ -150,12 +150,13 @@ The backdrop has to keep these rules:
 The SSH app (`ssh/`) is the same page in a terminal, and the rules above hold there. What changes is the means.
 
 - The name is still the one loud thing. Where the screen has room it is set large in block characters, five dots by seven to a letter. It types in the same way, with the same cursor.
-- The hero fills the first screen and ends with the same cue. Its note reads "This site also runs in your browser."
+- The hero fills the first screen and ends with the same cue. Its note reads "This site also runs in your browser." Down from the hero goes to About.
+- Each section has a screen to itself, and the index moves between them: tab and shift+tab step through, 1 to 6 jump. A section longer than the screen scrolls inside it, and only then does the footer offer scrolling. It is not one long page scrolled row by row: over SSH every row redrawn crosses the network, and a long scroll felt slow where switching screens is instant.
 - The index stands beside the page from 96 columns up and lies across the top below that. The section being read has a `primary` bar beside it, or a heavy `primary` rule under it.
 - The career chart is drawn with line characters on the same axis, to half a column. An end dated to the year thins and breaks up over one year.
 - A terminal cannot hang a link on a word, so the personal links follow the About text as a short list: the words that name them, then the address.
 - There is no repository list. The app reads `data/*.json` only.
-- The page colour is painted behind every row. Terminals with fewer colours get the nearest stand-ins, and one with none gets plain text, so nothing may depend on colour alone: the current role also reads "Present", and the section being read is marked by a glyph.
+- Nothing is painted behind the text: the visitor's terminal keeps its own background, so the app sits in it like any other program. A painted page colour never matched the terminal around it, and most terminals do not tell an SSH server they can show it exactly. Terminals with fewer colours get chosen stand-ins, and one with none gets plain text, so nothing may depend on colour alone: the current role also reads "Present", and the section being read is marked by a glyph.
 - It does not dress up as a shell either: no prompts and no fake commands.
 
 ## Do's and Don'ts

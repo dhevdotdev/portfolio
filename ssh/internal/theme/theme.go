@@ -3,8 +3,6 @@
 package theme
 
 import (
-	"strings"
-
 	"github.com/charmbracelet/lipgloss"
 	"github.com/muesli/termenv"
 )
@@ -13,13 +11,12 @@ import (
  * tone is one colour of the palette as each kind of terminal can show it: the page's own hex
  * where the terminal has 24-bit colour, and a chosen stand-in from the 256 and the 16 colours
  * where it does not. Most terminals say they have 256. Left to the automatic conversion, the
- * page colour there comes out near black, the hairlines mid-grey, and on 16 colours the text
- * blue and magenta.
+ * hairlines there come out mid-grey, and on 16 colours the text blue and magenta. No colour is
+ * laid behind the text: the visitor's terminal keeps its own background.
  */
 type tone = lipgloss.CompleteColor
 
 var (
-	base     = tone{TrueColor: "#1e1e2e", ANSI256: "234", ANSI: "0"}
 	surface0 = tone{TrueColor: "#313244", ANSI256: "237", ANSI: "8"}
 	surface1 = tone{TrueColor: "#45475a", ANSI256: "239", ANSI: "8"}
 	overlay1 = tone{TrueColor: "#7f849c", ANSI256: "103", ANSI: "8"}
@@ -32,18 +29,6 @@ var (
 	blue     = tone{TrueColor: "#89b4fa", ANSI256: "111", ANSI: "12"}
 	mauve    = tone{TrueColor: "#cba6f7", ANSI256: "183", ANSI: "13"}
 )
-
-// sequence is the SGR parameters that set a tone as the text colour, or as the background.
-func sequence(t tone, profile termenv.Profile, background bool) string {
-	value := t.TrueColor
-	switch profile {
-	case termenv.ANSI256:
-		value = t.ANSI256
-	case termenv.ANSI:
-		value = t.ANSI
-	}
-	return profile.Color(value).Sequence(background)
-}
 
 // Styles names each style by what it is for, as DESIGN.md does. A terminal with no colour
 // shows none of them, so nothing here may be the only thing that carries a meaning.
@@ -106,31 +91,4 @@ func (s Styles) Href(url, shown string) string {
 		return shown
 	}
 	return "\x1b]8;;" + url + "\x1b\\" + shown + "\x1b]8;;\x1b\\"
-}
-
-const reset = "\x1b[0m"
-
-// Paint lays the page colour behind a whole frame, each line filled out to width, so the
-// palette keeps its contrast whatever colours the visitor's terminal is set to. Every style
-// ends by resetting the terminal's colours, so the page's own are put back after each one.
-func (s Styles) Paint(lines []string, width int) string {
-	if s.Colourless() {
-		return strings.Join(lines, "\n")
-	}
-	profile := s.R.ColorProfile()
-	page := "\x1b[" + sequence(text, profile, false) + ";" + sequence(base, profile, true) + "m"
-
-	var b strings.Builder
-	for i, line := range lines {
-		if i > 0 {
-			b.WriteByte('\n')
-		}
-		b.WriteString(page)
-		b.WriteString(strings.ReplaceAll(line, reset, reset+page))
-		if gap := width - lipgloss.Width(line); gap > 0 {
-			b.WriteString(strings.Repeat(" ", gap))
-		}
-		b.WriteString(reset)
-	}
-	return b.String()
 }

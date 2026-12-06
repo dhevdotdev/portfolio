@@ -72,12 +72,12 @@ func Bar(sections []Section, active, limit int, s theme.Styles) []string {
 type key struct{ keys, does string }
 
 var keys = []key{
-	{"j  k  ↓  ↑", "scroll a line"},
-	{"space  b", "scroll a screen"},
-	{"d  u", "scroll half a screen"},
-	{"g  G", "top, end"},
 	{"tab  shift+tab", "next, previous section"},
 	{"1 to 6", "go to a section"},
+	{"j  k  ↓  ↑", "scroll a line, where a section is longer than the screen"},
+	{"space  b", "scroll a screen"},
+	{"d  u", "scroll half a screen"},
+	{"g  G", "start, end of the section"},
 	{"?", "these keys"},
 	{"q", "quit"},
 }
@@ -104,10 +104,14 @@ func Help(limit int, s theme.Styles) []string {
 	return append(out, each(s.Quiet, wrap(note, min(limit, proseWidth)))...)
 }
 
-// Footer is the last row: the keys worth knowing on the left, and how far down the page the
-// screen is on the right. It says less as the screen narrows.
+// Footer is the last row: the keys worth knowing on the left, and how far down the section the
+// screen is on the right. place is empty when the section fits, and then scrolling is not
+// offered. It says less as the screen narrows.
 func Footer(limit int, helping bool, place string, s theme.Styles) string {
-	hints := [][2]string{{"j/k", "scroll"}, {"tab", "next section"}, {"1-6", "go to"}, {"?", "keys"}, {"q", "quit"}}
+	hints := [][2]string{{"1-6", "go to"}, {"tab", "next section"}, {"?", "keys"}, {"q", "quit"}}
+	if place != "" {
+		hints = append([][2]string{{"j/k", "scroll"}}, hints...)
+	}
 	if helping {
 		hints = [][2]string{{"?", "back to the page"}, {"q", "quit"}}
 	}

@@ -74,14 +74,13 @@ func TestEveryScreenSizeGetsAFrameThatFitsIt(t *testing.T) {
 							t.Fatalf("%s %dx%d after %v: %d rows", name, width, height, keys, len(lines))
 						}
 						for i, line := range lines {
-							got := ansi.StringWidth(line)
-							// With colour every row is filled to the edge, so the page colour covers the screen.
-							if got > width || profile != termenv.Ascii && got != width {
+							if got := ansi.StringWidth(line); got > width {
 								t.Fatalf("%s %dx%d after %v: row %d is %d columns: %q", name, width, height, keys, i, got, ansi.Strip(line))
 							}
-						}
-						if profile != termenv.Ascii && len(lines) != height {
-							t.Fatalf("%s %dx%d after %v: %d rows, want the whole screen painted", name, width, height, keys, len(lines))
+							// The terminal's own background shows: nothing is laid behind the text.
+							if strings.Contains(line, "\x1b[48") || strings.Contains(line, ";48;2;30;30;46") {
+								t.Fatalf("%s %dx%d after %v: row %d sets a background: %q", name, width, height, keys, i, line)
+							}
 						}
 					}
 				}
@@ -111,17 +110,25 @@ func TestNumberKeysGoToSections(t *testing.T) {
 	m := typed(newModel(datatest.Portfolio(), 80, 24, termenv.Ascii))
 	for i, label := range []string{"About", "Work", "Education", "Notable", "Stack", "Contact"} {
 		at := press(m, string(rune('1'+i)))
-		if at.current() != i {
-			t.Errorf("%d: reading section %d", i+1, at.current())
+		if at.current() != i || at.top != 0 {
+			t.Errorf("%d: on section %d at line %d", i+1, at.current(), at.top)
 		}
 		rows := screen(at)
-		// The bar's rule is heavy under the section, and the heading is the first row under it
-		// unless the page ends before it can get there.
+		// The bar's rule is heavy under the section, and the heading is the first row under it.
 		if !strings.Contains(rows[1], "━") {
 			t.Errorf("%d: the bar does not mark %s: %q", i+1, label, rows[1])
 		}
-		if at.top == at.starts[i] && strings.TrimSpace(rows[2]) != label {
+		if strings.TrimSpace(rows[2]) != label {
 			t.Errorf("%d: first row is %q, want the heading %q", i+1, rows[2], label)
+		}
+		// One section to a screen: the next one's heading is not on it.
+		if i < 5 {
+			next := []string{"About", "Work", "Education", "Notable", "Stack", "Contact"}[i+1]
+			for _, row := range rows[3:] {
+				if strings.TrimSpace(row) == next {
+					t.Errorf("%d: %s shows below %s", i+1, next, label)
+				}
+			}
 		}
 	}
 	if at := press(m, "9"); at.top != 0 || at.current() != -1 {
@@ -129,7 +136,7 @@ func TestNumberKeysGoToSections(t *testing.T) {
 	}
 }
 
-func TestTabWalksTheSectionsAndComesBackToTheTop(t *testing.T) {
+func TestTabWalksTheSectionsAndComesBackToTheHero(t *testing.T) {
 	m := typed(newModel(datatest.Portfolio(), 80, 24, termenv.Ascii))
 	var walk []int
 	for range 7 {
@@ -142,9 +149,6 @@ func TestTabWalksTheSectionsAndComesBackToTheTop(t *testing.T) {
 			t.Fatalf("tab walked %v, want %v", walk, want)
 		}
 	}
-	if m.top != 0 {
-		t.Errorf("after the last section tab should return to the top, at line %d", m.top)
-	}
 	if back := press(m, "shift+tab"); back.current() != 5 {
 		t.Errorf("shift+tab from the hero should go to the last section, got %d", back.current())
 	}
@@ -153,28 +157,49 @@ func TestTabWalksTheSectionsAndComesBackToTheTop(t *testing.T) {
 	}
 }
 
-func TestScrollingStaysInsideThePage(t *testing.T) {
+func TestDownFromTheHeroGoesToAbout(t *testing.T) {
 	m := typed(newModel(datatest.Portfolio(), 80, 24, termenv.Ascii))
+	for _, key := range []string{"j", "down", " "} {
+		if got := press(m, key); got.current() != 0 || got.top != 0 {
+			t.Errorf("%s on the hero: on section %d at line %d, want About", key, got.current(), got.top)
+		}
+	}
+}
+
+func TestScrollingStaysInsideTheSection(t *testing.T) {
+	// A short screen, so Work runs past it.
+	m := press(typed(newModel(datatest.Portfolio(), 80, 12, termenv.Ascii)), "2")
+	if m.last() == 0 {
+		t.Fatal("Work should be longer than a 12-row screen")
+	}
 	if up := press(m, "k", "k", "b", "u"); up.top != 0 {
-		t.Errorf("scrolling up from the top moved to line %d", up.top)
+		t.Errorf("scrolling up from the start moved to line %d", up.top)
 	}
 	end := press(m, "G")
-	if end.top != end.last() || end.current() != 5 {
-		t.Errorf("G: line %d of %d, reading %d", end.top, end.last(), end.current())
+	if end.top != end.last() || end.current() != 1 {
+		t.Errorf("G: line %d of %d, on section %d", end.top, end.last(), end.current())
 	}
-	if past := press(end, "j", " ", "d", "pgdown"); past.top != end.top {
-		t.Errorf("scrolling down from the end moved to line %d", past.top)
+	if past := press(end, "j", " ", "d", "pgdown"); past.top != end.top || past.current() != 1 {
+		t.Errorf("scrolling down from the end moved to line %d of section %d", past.top, past.current())
 	}
 	rows := screen(end)
 	if got := rows[len(rows)-1]; !strings.HasSuffix(got, "end") {
 		t.Errorf("footer at the end = %q", got)
 	}
-	if top := press(end, "g"); top.top != 0 || !strings.HasSuffix(screen(top)[23], "top") {
-		t.Errorf("g should return to the top")
+	if top := press(end, "g"); top.top != 0 || !strings.HasSuffix(screen(top)[11], "top") {
+		t.Errorf("g should return to the start of the section")
 	}
-	// A line down from a section a key went to, and where the screen is decides again.
-	if moved := press(m, "6", "k", "k", "k", "k", "k", "k", "k", "k", "k", "k", "k", "k"); moved.reading != -1 {
-		t.Errorf("scrolling should let go of the section a key went to")
+	// The next section starts from its own top.
+	if next := press(end, "tab"); next.current() != 2 || next.top != 0 {
+		t.Errorf("tab from the end of Work: section %d at line %d", next.current(), next.top)
+	}
+	// A section that fits does not scroll, and the footer does not offer it.
+	fits := press(typed(newModel(datatest.Portfolio(), 120, 40, termenv.Ascii)), "6")
+	if fits.last() != 0 || press(fits, "j").top != 0 {
+		t.Errorf("Contact on a 40-row screen should not scroll")
+	}
+	if foot := screen(fits)[39]; strings.Contains(foot, "scroll") {
+		t.Errorf("footer offers scrolling where there is none: %q", foot)
 	}
 }
 
@@ -270,11 +295,16 @@ func TestTheNameTypesInThenTheCursorBlinks(t *testing.T) {
 }
 
 func TestResizingKeepsTheSectionBeingRead(t *testing.T) {
-	m := press(typed(newModel(datatest.Portfolio(), 120, 40, termenv.Ascii)), "4")
-	next, _ := m.Update(tea.WindowSizeMsg{Width: 60, Height: 20})
+	m := press(typed(newModel(datatest.Portfolio(), 80, 12, termenv.Ascii)), "2", "G")
+	next, _ := m.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
+	big := next.(Model)
+	if big.current() != 1 || big.top != min(m.top, big.last()) {
+		t.Errorf("after a resize: on section %d at line %d, want Work at %d", big.current(), big.top, min(m.top, big.last()))
+	}
+	next, _ = press(typed(newModel(datatest.Portfolio(), 120, 40, termenv.Ascii)), "4").Update(tea.WindowSizeMsg{Width: 60, Height: 20})
 	small := next.(Model)
-	if small.current() != 3 || small.top != min(small.starts[3], small.last()) {
-		t.Errorf("after a resize: reading %d at line %d, want Notable at %d", small.current(), small.top, small.starts[3])
+	if small.current() != 3 {
+		t.Errorf("after a resize: on section %d, want Notable", small.current())
 	}
 	// A size of nothing, which a terminal can report while it is being dragged, is ignored.
 	next, _ = small.Update(tea.WindowSizeMsg{})
