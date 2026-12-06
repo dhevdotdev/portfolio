@@ -13,7 +13,8 @@ export interface Frame {
   font: string;
   /**
    * How clear a point is of text: 0 on a line of text and right around it, rising to 1 a short
-   * way off. A scene thins out by this and draws nothing at 0, so the text keeps its contrast.
+   * way off. A scene dims by this, down to marks faint enough that text keeps its contrast over
+   * them at 0, so the field carries on behind the text instead of stopping around it.
    */
   clear(x: number, y: number): number;
   /** How much weather a point gets: 1 on the hero's screen, less where the page is read. */
@@ -28,14 +29,17 @@ export interface Scene {
   fps?: number;
 }
 
-/** What the backdrop keeps clear of. Blocks scroll with the page; `pinned` ones are measured every frame. */
+/** What the backdrop keeps clear of. Blocks scroll with the page; `live` ones are measured every frame. */
 export interface Quiet {
   /** Blocks of the hero, where the weather may sit closer to the text. */
   hero: readonly HTMLElement[];
   /** Blocks that are read below the hero: kept clearer. */
   page: readonly HTMLElement[];
-  /** Blocks that stay put while the page scrolls, such as a sticky index. */
-  pinned: readonly HTMLElement[];
+  /**
+   * Blocks measured every frame: ones that stay put while the page scrolls, such as a sticky
+   * index, and ones that come and go, such as a cue that fades out. A hidden one is left out.
+   */
+  live: readonly HTMLElement[];
   /** The hero's screen, where the weather is at full strength. */
   heroScreen: HTMLElement | null;
 }
@@ -140,7 +144,9 @@ export function runBackdrop(canvas: HTMLCanvasElement, quiet: Quiet, scene: Scen
 
   /** Sorts the lines on screen into bands, so a point only measures the lines that can reach it. */
   function sort(scroll: number) {
-    const pinned = quiet.pinned.flatMap((el) => lineBoxes(el, REACH_PAGE));
+    const live = quiet.live
+      .filter((el) => el.checkVisibility?.({ visibilityProperty: true, opacityProperty: true }) ?? true)
+      .flatMap((el) => lineBoxes(el, REACH_PAGE));
     bands = Array.from({ length: Math.ceil(height / BAND) + 1 }, () => []);
     const place = (box: Rect) => {
       const first = Math.max(0, Math.floor((box.y - box.reach) / BAND));
@@ -152,7 +158,7 @@ export function runBackdrop(canvas: HTMLCanvasElement, quiet: Quiet, scene: Scen
       if (y + line.h + line.reach < 0 || y - line.reach > height) continue;
       place({ ...line, y });
     }
-    for (const box of pinned) place(box);
+    for (const box of live) place(box);
   }
 
   function paint() {

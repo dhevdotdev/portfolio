@@ -22,9 +22,9 @@ export function SiteBackdrop() {
     return runBackdrop(
       canvas,
       {
-        hero: all(".hero, .hero-more"),
+        hero: all(".hero"),
         page: all(".main > section > *"),
-        pinned: all(".rail"),
+        live: all(".rail, .hero-more"),
         heroScreen: document.querySelector<HTMLElement>(".hero-screen"),
       },
       createGlyphs(),
