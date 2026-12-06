@@ -91,8 +91,9 @@ Quotes and apostrophes from the data are set as typographic ones. Dates never br
 
 ## Layout
 
-One page, one centred column up to `content` wide with a `gutter` each side. Sections come in this order: About, Work, Education, Notable, Stack, Repositories, Contact.
+One page, one centred column up to `content` wide with a `gutter` each side. The hero has the first screen to itself, then the sections come in this order: About, Work, Education, Notable, Stack, Repositories, Contact.
 
+- The hero is at least the small viewport tall (`100svh`), so nothing hides under a phone's toolbars, and its text sits centred in that height. About starts below the fold at every size. On a screen too short to hold the text, the hero grows and the page scrolls.
 - From 62rem up, an index `rail` wide stays beside the sections as they scroll. Below that it is a list above them.
 - A record puts when, or what kind, in a `when`-wide column on the left and the thing itself on the right, `gap` apart. The career chart uses the same two columns, so a span starts where the text of each job starts. Below 48rem both stack into one column.
 - Sections are separated by a hairline and generous space, never by cards.
@@ -110,7 +111,7 @@ Edges are square by default: bars, rules, the cursor. Only things you press are 
 
 ## Components
 
-- **Hero.** The name on two lines with a block cursor, the tagline, one meta line (title, city, the live local time there), then the ssh command as the main action with the resume and the address beside it. The whole name is in the HTML as the page's `h1`.
+- **Hero.** The name on two lines with a block cursor, the tagline, one meta line (title, city, the live local time there), then the ssh command as the main action with the resume and the address beside it. The whole name is in the HTML as the page's `h1`. At the foot of the screen a small mono link, a chevron and "About", says the page goes on and leads to the first section. It is left out when the screen is under 30rem tall, where the page visibly runs off the bottom anyway.
 - **Command chip.** The whole chip is the button. Its badge reads "copy", then "copied" in `green` for a moment. This is the only place the ssh command is offered.
 - **Index.** Each section with how many entries it holds. The one being read is marked in `primary`. The search button sits under it.
 - **Section.** A hairline, a small heading, an optional note beside the heading, then content.
@@ -128,6 +129,20 @@ Motion happens once, in two places, and is CSS over content that is already ther
 - The career spans draw in order the first time the chart scrolls into view. If the chart is already on screen when the page arrives, or under reduced motion, or without script, they are simply there.
 
 Feedback to an action is short: the chip presses in, search fades in over 160ms. Nothing else animates. No section fades or slides in.
+
+### Open: what sits behind the hero
+
+Not decided. Now that the hero fills a screen, Dhev is choosing whether something moves behind its text, and what. The options are in `src/components/sections/hero-backdrop/`, and a bar at the foot of the home page switches between them (also `?hero=<name>`). Record the choice here when it is made. If the choice moves, the opening line of Motion ("Motion happens once, in two places") changes with it.
+
+Whatever is chosen has to keep these rules, which every option was built to:
+
+- The hero's text keeps 4.5:1 against the brightest thing drawn behind it.
+- Under reduced motion it is one still frame.
+- It stops drawing when the hero is scrolled away or the tab is hidden.
+- It is drawn on a 2D canvas with a capped pixel count. No WebGL.
+- It takes no part in layout, so nothing shifts when it arrives, and the hero is complete without it.
+- It uses only the colours above.
+- It is not a gradient blob or a particle field. It should look like it belongs to this page.
 
 ## Do's and Don'ts
 

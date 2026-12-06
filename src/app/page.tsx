@@ -44,9 +44,7 @@ export default function Home() {
         Skip to the content
       </a>
       <div className="page">
-        <header className="wrap">
-          <Hero identity={identity} />
-        </header>
+        <Hero identity={identity} />
 
         <div className="layout wrap">
           <SectionRail counts={counts} />

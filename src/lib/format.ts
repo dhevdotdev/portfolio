@@ -14,7 +14,7 @@ export function typeset(text: string): string {
 
 /** "Jun 2024 – Present", with an en dash and no break inside either end. */
 export function dateRange(start: string, end: string): string {
-  return `${start.replace(/ /g, " ")} – ${end.replace(/ /g, " ")}`;
+  return `${start.replace(/ /g, "\u00a0")} – ${end.replace(/ /g, "\u00a0")}`;
 }
 
 /** True while a range from the data is still open: its end is "Present", not a date. */

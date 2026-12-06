@@ -1,9 +1,52 @@
 /*
- * The hero. The name is the largest thing on the page by a wide margin; everything under it is
- * text size.
+ * The hero has the first screen to itself: the name, what Dhev does, and the ssh command, with
+ * everything else below the fold. The name is the largest thing on the page by a wide margin;
+ * everything under it is text size.
  */
+.hero-screen {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  /* The small viewport, so nothing hides under a phone's toolbars. Taller content grows it. */
+  min-block-size: 100svh;
+  overflow: clip;
+}
+
+/* Centred in the space above the cue, which puts it a little above the middle of the screen. */
 .hero {
-  padding-block: clamp(4.5rem, 2rem + 10vh, 9rem) clamp(2.5rem, 1.5rem + 4vh, 4rem);
+  position: relative;
+  align-self: center;
+  padding-block: clamp(1.5rem, 7svh, 5rem) clamp(1rem, 3svh, 2rem);
+}
+
+/* The quiet cue that there is more: a way down to the first section. */
+.hero-more {
+  position: relative;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+  margin-block-end: clamp(0.5rem, 3svh, 1.75rem);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  color: var(--subtext0);
+}
+
+.hero-more svg {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hero-more:hover { color: var(--text); }
+}
+
+/* A screen too short to hold the hero and the cue: the page already runs off the bottom. */
+@media (height < 30rem) {
+  .hero-more {
+    display: none;
+  }
 }
 
 
