@@ -18,6 +18,10 @@ jobs:
         with:
           go-version-file: ssh/go.mod
 
+      # A failing check stops the deploy, so the server keeps the last version that passed.
+      - name: Test
+        run: cd ssh && go vet ./... && go test ./...
+
       - name: Build
         run: cd ssh && GOOS=linux GOARCH=amd64 go build -o portfolio-ssh .
 
