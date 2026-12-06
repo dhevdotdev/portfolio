@@ -31,12 +31,14 @@ export function createGlyphs(): Scene {
         for (let col = 0; col < cols; col += 1) {
           // A little grain per cell breaks the field's edges up, so they do not read as rings.
           const grain = (((col * 7919 + row * 104729) % 97) / 97 - 0.5) * 0.07;
-          const density = smoothstep(0.4, 0.7, terrain(col * 0.042 + t * 0.02, row * 0.066, t * 0.035) + grain) * strength;
-          if (density <= 0.02) continue;
           const x = col * CELL_W + CELL_W / 2;
           const y = row * CELL_H + CELL_H / 2;
-          // The heaviest shade is the brightest, so it is held back near the text.
-          const shade = Math.min(SHADES - 1, Math.floor(density * (SHADES - 1) * (0.4 + 0.6 * clear(x, y)) + 0.5));
+          // Near text the field thins, the same as it does at its own edges, so it parts around
+          // each line instead of stopping at a box.
+          const density =
+            smoothstep(0.4, 0.7, terrain(col * 0.042 + t * 0.02, row * 0.066, t * 0.035) + grain) * strength * clear(x, y);
+          if (density <= 0.02) continue;
+          const shade = Math.min(SHADES - 1, Math.floor(density * (SHADES - 1) + 0.5));
           const glyph = RAMP[Math.min(RAMP.length - 1, Math.floor(density * RAMP.length))];
           cells[shade].push({ glyph, x, y });
         }

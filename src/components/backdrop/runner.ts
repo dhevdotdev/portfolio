@@ -12,8 +12,8 @@ export interface Frame {
   /** The page's monospace family, for scenes that set type. */
   font: string;
   /**
-   * How clear a point is of text: 0 behind it, 1 well away from it. Anything brighter than
-   * surface1 must be scaled by this, so the text keeps its contrast.
+   * How clear a point is of text: 0 on a line of text and right around it, rising to 1 a short
+   * way off. A scene thins out by this and draws nothing at 0, so the text keeps its contrast.
    */
   clear(x: number, y: number): number;
   /** How much weather a point gets: 1 on the hero's screen, less where the page is read. */
@@ -45,60 +45,56 @@ interface Rect {
   y: number;
   w: number;
   h: number;
-  /** How much of the scene is taken away behind this block. */
-  fade: number;
+  /** How far from this text the weather takes to come back to full strength. */
+  reach: number;
 }
 
-/** How far from text a bright mark has to be before it is drawn at full strength. */
-const FEATHER = 96;
-/** How much of the scene is taken away behind the hero's text, and behind text that is read. */
-const FADE_HERO = 0.56;
-const FADE_PAGE = 0.92;
+/** How far from the text weather comes back, beside the hero's large type and beside text that is read. */
+const REACH_HERO = 28;
+const REACH_PAGE = 44;
+/** Room kept clear right around each line, so no glyph touches a letter. */
+const PAD_X = 6;
+const PAD_Y = 4;
 /** How strong the weather is below the hero, as a share of the hero's. */
 const BELOW_HERO = 0.55;
 /** Seconds of drift added per pixel scrolled: scrolling stirs the weather. */
 const WIND = 0.004;
 /** Canvas pixels to fill at most, so a large or dense screen costs about the same as a laptop. */
 const MAX_PIXELS = 2_600_000;
-/** The page mask is drawn at this scale; its edges are feathered, so detail is not needed. */
-const PLATE_SCALE = 0.25;
-const PAD = 16;
+/** Height of the bands the lines are sorted into, so each point checks only the lines near it. */
+const BAND = 32;
 
 /**
- * The box around one block's text and controls themselves, in page coordinates, or null when it
- * shows none. Blocks run the full width of their column, and most of that width is empty.
+ * One box per line of text, per control and per drawn mark inside a block, in viewport
+ * coordinates. The weather follows the shape of the text, line by line, instead of stopping at
+ * the edge of the block around it.
  */
-function textBounds(content: HTMLElement, fade: number): Rect | null {
+function lineBoxes(content: HTMLElement, reach: number): Rect[] {
   const range = document.createRange();
-  const boxes: DOMRect[] = [];
+  const boxes: Rect[] = [];
+  const add = (left: number, top: number, width: number, height: number) => {
+    if (width < 2 || height < 2) return;
+    boxes.push({ x: left - PAD_X, y: top - PAD_Y, w: width + PAD_X * 2, h: height + PAD_Y * 2, reach });
+  };
   const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     if (!node.textContent?.trim()) continue;
     range.selectNodeContents(node);
-    boxes.push(range.getBoundingClientRect());
+    for (const line of range.getClientRects()) add(line.left, line.top, line.width, line.height);
   }
-  // Controls, icons and drawn marks are read too, and have no text node of their own size.
-  for (const mark of content.querySelectorAll("button, svg, [data-quiet]")) boxes.push(mark.getBoundingClientRect());
-
-  const seen = boxes.filter((box) => box.width > 0 && box.height > 0);
-  if (seen.length === 0) return null;
-  const left = Math.min(...seen.map((box) => box.left));
-  const top = Math.min(...seen.map((box) => box.top));
-  const right = Math.max(...seen.map((box) => box.right));
-  const bottom = Math.max(...seen.map((box) => box.bottom));
-  return {
-    x: left - PAD,
-    y: top + window.scrollY - PAD,
-    w: right - left + PAD * 2,
-    h: bottom - top + PAD * 2,
-    fade,
-  };
+  // Controls, icons and drawn marks are read too. Their layout size is used, not the drawn one,
+  // so a bar that is still to draw itself in is kept clear at its full length.
+  for (const mark of content.querySelectorAll<HTMLElement>("button, svg, [data-quiet]")) {
+    const box = mark.getBoundingClientRect();
+    add(box.left, box.top, mark.offsetWidth || box.width, mark.offsetHeight || box.height);
+  }
+  return boxes;
 }
 
 /**
- * Runs a scene on a canvas fixed behind the whole page. It sizes the canvas, keeps the text
- * legible wherever it is on screen, draws at the scene's own rate, lets scrolling stir it, and
- * stops drawing in a hidden tab. Under reduced motion one still frame stands in, and it only
+ * Runs a scene on a canvas fixed behind the whole page. It sizes the canvas, keeps the weather
+ * off the text wherever it is on screen, draws at the scene's own rate, lets scrolling stir it,
+ * and stops drawing in a hidden tab. Under reduced motion one still frame stands in, and it only
  * repaints to keep text clear as the page scrolls. Returns a function that stops it for good.
  */
 export function runBackdrop(canvas: HTMLCanvasElement, quiet: Quiet, scene: Scene): () => void {
@@ -111,12 +107,10 @@ export function runBackdrop(canvas: HTMLCanvasElement, quiet: Quiet, scene: Scen
 
   let width = 0;
   let height = 0;
-  /** Blocks in page coordinates. */
-  let blocks: Rect[] = [];
-  /** Blocks in viewport coordinates for the frame being drawn. */
-  let near: Rect[] = [];
-  let plate: HTMLCanvasElement | null = null;
-  let plateHeight = 0;
+  /** Lines in page coordinates. */
+  let lines: Rect[] = [];
+  /** Lines near each band of the viewport, in viewport coordinates, for the frame being drawn. */
+  let bands: Rect[][] = [];
   let heroBottom = 0;
   let t = scene.still ?? 0;
   let last = 0;
@@ -126,13 +120,17 @@ export function runBackdrop(canvas: HTMLCanvasElement, quiet: Quiet, scene: Scen
   let stopped = false;
 
   const clear = (x: number, y: number) => {
-    let nearest = FEATHER;
-    for (const box of near) {
+    const band = bands[Math.floor(y / BAND)];
+    if (!band) return 1;
+    let nearest = 1;
+    for (const box of band) {
       const dx = Math.max(box.x - x, 0, x - (box.x + box.w));
       const dy = Math.max(box.y - y, 0, y - (box.y + box.h));
-      nearest = Math.min(nearest, Math.hypot(dx, dy));
+      if (dx >= box.reach || dy >= box.reach) continue;
+      nearest = Math.min(nearest, Math.hypot(dx, dy) / box.reach);
+      if (nearest === 0) return 0;
     }
-    return smoothstep(0, FEATHER, nearest);
+    return smoothstep(0, 1, nearest);
   };
 
   const weight = (y: number) => {
@@ -140,54 +138,27 @@ export function runBackdrop(canvas: HTMLCanvasElement, quiet: Quiet, scene: Scen
     return BELOW_HERO + (1 - BELOW_HERO) * (1 - smoothstep(edge - 160, edge + 160, y));
   };
 
-  /** A soft-edged mask the shape of the page's text blocks, drawn once per layout. */
-  function buildPlate() {
-    plateHeight = document.documentElement.scrollHeight;
-    const sheet = document.createElement("canvas");
-    sheet.width = Math.max(1, Math.ceil(width * PLATE_SCALE));
-    sheet.height = Math.max(1, Math.ceil(plateHeight * PLATE_SCALE));
-    const pen = sheet.getContext("2d");
-    if (!pen) {
-      plate = null;
-      return;
+  /** Sorts the lines on screen into bands, so a point only measures the lines that can reach it. */
+  function sort(scroll: number) {
+    const pinned = quiet.pinned.flatMap((el) => lineBoxes(el, REACH_PAGE));
+    bands = Array.from({ length: Math.ceil(height / BAND) + 1 }, () => []);
+    const place = (box: Rect) => {
+      const first = Math.max(0, Math.floor((box.y - box.reach) / BAND));
+      const end = Math.min(bands.length - 1, Math.floor((box.y + box.h + box.reach) / BAND));
+      for (let i = first; i <= end; i += 1) bands[i].push(box);
+    };
+    for (const line of lines) {
+      const y = line.y - scroll;
+      if (y + line.h + line.reach < 0 || y - line.reach > height) continue;
+      place({ ...line, y });
     }
-    pen.scale(PLATE_SCALE, PLATE_SCALE);
-    pen.shadowBlur = FEATHER * 0.5 * PLATE_SCALE;
-    for (const box of blocks) {
-      pen.fillStyle = pen.shadowColor = `rgb(0 0 0 / ${box.fade})`;
-      pen.fillRect(box.x, box.y, box.w, box.h);
-    }
-    plate = sheet;
+    for (const box of pinned) place(box);
   }
 
   function paint() {
-    const scroll = window.scrollY;
-    const pinned = quiet.pinned
-      .map((el) => el.getBoundingClientRect())
-      .filter((box) => box.width > 0 && box.height > 0)
-      .map((box) => ({ x: box.left - PAD, y: box.top - PAD, w: box.width + PAD * 2, h: box.height + PAD * 2, fade: FADE_PAGE }));
-    near = blocks
-      .map((box) => ({ ...box, y: box.y - scroll }))
-      .filter((box) => box.y + box.h > -FEATHER && box.y < height + FEATHER)
-      .concat(pinned);
-
+    sort(window.scrollY);
     ctx.clearRect(0, 0, width, height);
     scene.draw({ ctx, width, height, t, ink, font, clear, weight });
-
-    // Erasing, not painting: the canvas is see-through, so less scene means more page.
-    ctx.globalCompositeOperation = "destination-out";
-    if (plate) {
-      const top = scroll * PLATE_SCALE;
-      const tall = Math.min(height, plateHeight - scroll) * PLATE_SCALE;
-      if (tall > 0) ctx.drawImage(plate, 0, top, width * PLATE_SCALE, tall, 0, 0, width, tall / PLATE_SCALE);
-    }
-    ctx.filter = `blur(${FEATHER * 0.25}px)`;
-    for (const box of pinned) {
-      ctx.fillStyle = `rgb(0 0 0 / ${box.fade})`;
-      ctx.fillRect(box.x, box.y, box.w, box.h);
-    }
-    ctx.filter = "none";
-    ctx.globalCompositeOperation = "source-over";
   }
 
   function measure() {
@@ -200,11 +171,11 @@ export function runBackdrop(canvas: HTMLCanvasElement, quiet: Quiet, scene: Scen
     canvas.height = Math.round(height * density);
     ctx.setTransform(density, 0, 0, density, 0, 0);
     heroBottom = quiet.heroScreen ? quiet.heroScreen.getBoundingClientRect().bottom + window.scrollY : 0;
-    blocks = [
-      ...quiet.hero.map((el) => textBounds(el, FADE_HERO)),
-      ...quiet.page.map((el) => textBounds(el, FADE_PAGE)),
-    ].filter((rect) => rect !== null);
-    buildPlate();
+    const scroll = window.scrollY;
+    lines = [
+      ...quiet.hero.flatMap((el) => lineBoxes(el, REACH_HERO)),
+      ...quiet.page.flatMap((el) => lineBoxes(el, REACH_PAGE)),
+    ].map((line) => ({ ...line, y: line.y + scroll }));
     paint();
   }
 

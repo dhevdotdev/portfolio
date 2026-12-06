@@ -137,7 +137,7 @@ Six backdrops were tried behind the full-screen hero: plain, a tracer streaming 
 
 The backdrop has to keep these rules:
 
-- Text keeps 4.5:1 against the brightest thing drawn behind it. Below the hero the scene is almost entirely erased behind text, and the sticky index is kept clear wherever it sits.
+- Text keeps 4.5:1 against the brightest thing drawn behind it. The field parts around each line of text, each control and each bar of the chart, thinning to nothing as it reaches them, the way it thins at its own edges. It never stops at the edge of a box drawn around a block, which reads as a patch of a different colour. The sticky index is kept clear the same way wherever it sits.
 - Under reduced motion it is one still frame.
 - It draws at 16 frames a second, stops in a hidden tab, and repaints on scroll only to keep text clear.
 - It is drawn on a 2D canvas with a capped pixel count. No WebGL.

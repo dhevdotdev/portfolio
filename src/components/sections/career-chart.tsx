@@ -48,7 +48,7 @@ export function CareerChart({ career }: { career: Career }) {
                   <span>{span.when}</span>
                 </span>
                 <span className="career-track" aria-hidden="true">
-                  <span className="career-bar" />
+                  <span className="career-bar" data-quiet />
                 </span>
               </li>
             );
