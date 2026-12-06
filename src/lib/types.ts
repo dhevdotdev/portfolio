@@ -20,7 +20,6 @@ export interface ExperienceItem {
   end: string;
   roles?: { title: string; start: string; end: string }[];
   description: string;
-  highlights?: string[];
 }
 
 export interface Experience {

@@ -18,14 +18,7 @@
           "end": "Jul 2026"
         }
       ],
-      "description": "Run Vegrow's AWS infrastructure, deploy pipeline and observability. Built the internal platform that lets AI coding agents build, test and ship in cloud sandboxes. Also ship product work in the finance systems, including procure-to-pay, vendor payouts, tax deduction and Zoho Books sync, in Rails, Go and TypeScript.",
-      "highlights": [
-        "Led the internal procure-to-pay platform for finance and operations, cutting manual reconciliation time by 40%.",
-        "Built a unified OCR service behind one document-processing API, replacing 4+ duplicate integrations across teams.",
-        "Set up reusable pre-prod environments with Terraform, taking environment setup from 3 days to under 2 hours.",
-        "Rebuilt CI/CD on GitHub Actions, halving median deployment time.",
-        "Rolled out Sentry and OpenTelemetry tracing, cutting time to resolve production incidents by 30%."
-      ]
+      "description": "Run Vegrow's AWS infrastructure, deploy pipeline and observability. Built the internal platform that lets AI coding agents build, test and ship in cloud sandboxes. Also ship product work in the finance systems, including procure-to-pay, vendor payouts, tax deduction and Zoho Books sync, in Rails, Go and TypeScript."
     },
     {
       "company": "Samsung R&D (SRI-B)",
