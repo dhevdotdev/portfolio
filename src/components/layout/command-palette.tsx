@@ -8,8 +8,6 @@ import { SECTIONS } from "@/lib/sections";
 import type { Experience, Identity, Links, Repo } from "@/lib/types";
 import "./command-palette.css";
 
-const OPEN_EVENT = "palette:open";
-
 type Action =
   | { kind: "jump"; to: string }
   | { kind: "link"; href: string; external: boolean }
@@ -100,34 +98,9 @@ function matches(command: Command, tokens: string[]): boolean {
   return tokens.every((token) => new RegExp(`(^|[^a-z0-9])${escapeRegExp(token)}`).test(command.haystack));
 }
 
-/** Opens search from anywhere. The key hint appears once the platform is known. */
-export function PaletteTrigger() {
-  const [shortcut, setShortcut] = useState<string | null>(null);
-  useEffect(() => {
-    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-    setShortcut(/Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘K" : "Ctrl K");
-  }, []);
-  return (
-    <button
-      type="button"
-      className="palette-trigger"
-      aria-haspopup="dialog"
-      aria-label="Search"
-      title="Search"
-      onClick={() => window.dispatchEvent(new Event(OPEN_EVENT))}
-    >
-      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-        <circle cx="7" cy="7" r="4.5" stroke="currentColor" strokeWidth="1.5" />
-        <path d="M10.5 10.5L14 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-      </svg>
-      {shortcut && <kbd aria-hidden="true">{shortcut}</kbd>}
-    </button>
-  );
-}
-
 /**
- * Search over the sections, jobs, repositories and links: an extra way around the page, never
- * the only one. It opens on Cmd K or Ctrl K, or from a PaletteTrigger.
+ * Search over the sections, jobs, repositories and links: a hidden extra for people who try
+ * Cmd K or Ctrl K. Nothing on the page points to it; the index is the way around.
  */
 export function CommandPalette({ data }: { data: PaletteData }) {
   const uid = useId();
@@ -167,10 +140,8 @@ export function CommandPalette({ data }: { data: PaletteData }) {
       if (dialogRef.current?.open) dialogRef.current.close();
       else open();
     }
-    window.addEventListener(OPEN_EVENT, open);
     document.addEventListener("keydown", onKeyDown);
     return () => {
-      window.removeEventListener(OPEN_EVENT, open);
       document.removeEventListener("keydown", onKeyDown);
     };
   }, []);

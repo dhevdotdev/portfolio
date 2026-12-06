@@ -1,37 +1,4 @@
-/* Search: the button in the index that opens it, and the dialog itself. */
-.palette-trigger {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.625rem;
-  min-block-size: 2.75rem;
-  min-inline-size: 2.75rem;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--subtext0);
-  font-family: var(--font-mono);
-  font-size: var(--text-mono);
-  cursor: pointer;
-}
-
-.palette-trigger svg {
-  inline-size: 0.9375rem;
-  block-size: 0.9375rem;
-}
-
-.palette-trigger kbd {
-  padding: 0.25rem 0.4375rem;
-  border: 1px solid var(--surface1);
-  border-radius: 0.3125rem;
-  font: inherit;
-  font-size: 0.6875rem;
-  line-height: 1;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .palette-trigger:hover { color: var(--text); }
-}
-
+/* Search: the dialog that Cmd K or Ctrl K opens. */
 .palette {
   inline-size: min(100% - 2rem, 38rem);
   max-block-size: min(70svh, 34rem);

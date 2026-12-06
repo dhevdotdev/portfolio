@@ -20,7 +20,7 @@ bun run build      # writes out/
 
 - `src/app` holds the one page, its layout and metadata, the 404 page, `robots.txt` and `sitemap.xml`.
 - `src/components/sections` holds one component per section of the page, each with its stylesheet beside it.
-- `src/components/layout` holds the section index and search. `src/components/ui` holds the pieces sections share.
+- `src/components/layout` holds the section index and the Cmd K search. `src/components/ui` holds the pieces sections share.
 - `src/lib` reads `data/*.json` and holds the logic with no markup in it, such as the career chart's arithmetic.
 
 ### Repository list

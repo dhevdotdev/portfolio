@@ -3,14 +3,12 @@
 import { useRepoFeed } from "@/components/repo-feed";
 import { useActiveSection } from "@/hooks/use-active-section";
 import { SECTIONS, type SectionCounts } from "@/lib/sections";
-import { PaletteTrigger } from "./command-palette";
 import "./section-rail.css";
 
 const SECTION_IDS = SECTIONS.map((section) => section.id);
 
 /**
- * The index: every section with how many entries it holds, the one being read marked, and the
- * button that opens search. Sticky beside the page where there is room, a list above it otherwise.
+ * The index: every section with how many entries it holds and the one being read marked. Sticky beside the page where there is room, a list above it otherwise.
  */
 export function SectionRail({ counts }: { counts: SectionCounts }) {
   const { repos } = useRepoFeed();
@@ -29,7 +27,6 @@ export function SectionRail({ counts }: { counts: SectionCounts }) {
           </li>
         ))}
       </ol>
-      <PaletteTrigger />
     </nav>
   );
 }

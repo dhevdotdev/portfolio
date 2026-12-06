@@ -113,13 +113,13 @@ Edges are square by default: bars, rules, the cursor. Only things you press are 
 
 - **Hero.** The name on two lines with a block cursor, the tagline, one meta line (title, city, the live local time there), then the ssh command as the main action with the resume and the address beside it. The whole name is in the HTML as the page's `h1`. At the foot of the screen a small mono link, a chevron and "About", says the page goes on and leads to the first section. It is left out when the screen is under 30rem tall, where the page visibly runs off the bottom anyway. It fades out as soon as the reader scrolls, since from there the index and the section heading say the same thing.
 - **Command chip.** The whole chip is the button. Its badge reads "copy", then "copied" in `green` for a moment. This is the only place the ssh command is offered.
-- **Index.** Each section with how many entries it holds. The one being read is marked in `primary`. The search button sits under it.
+- **Index.** Each section with how many entries it holds. The one being read is marked in `primary`.
 - **Section.** A hairline, a small heading, an optional note beside the heading, then content.
 - **Record.** One job, school, paper or award.
 - **Career chart.** One span per degree, job and role on a shared time axis, from the January of the earliest year to the day the page was built. A span still open runs to the right edge and is `primary`; the role held now is `green`. A date known only to the year fades out at that end instead of pretending to a month.
 - **Roles.** A job with more than one title lists them newest first, with dates. The current one is `green`. The progression is read from the titles and dates.
 - **Repository index.** The list is the saved copy until GitHub answers, and stays the saved copy when it refuses. A note beside the heading says which, in one sentence.
-- **Search.** Opens on Cmd K or Ctrl K, or from the index. It is an extra way around the page and never the only one. Its button under the index is a magnifier and the key hint, with no word beside them; its accessible name is "Search". Touch screens get the magnifier alone.
+- **Search.** A hidden extra: it opens only on Cmd K or Ctrl K, and nothing on the page points to it. On one page of seven sections the index is the way around, so a visible search control only repeated it.
 
 ## Motion
 
