@@ -1,3 +1,4 @@
+// Package data holds the shapes of data/*.json, the content the web page and this app share.
 package data
 
 type Identity struct {
@@ -15,12 +16,21 @@ type About struct {
 	Paragraphs []string `json:"paragraphs"`
 }
 
+// Role is one title held within a job.
+type Role struct {
+	Title string `json:"title"`
+	Start string `json:"start"`
+	End   string `json:"end"`
+}
+
 type ExperienceItem struct {
-	Company     string `json:"company"`
-	Location    string `json:"location"`
-	Role        string `json:"role"`
-	Start       string `json:"start"`
-	End         string `json:"end"`
+	Company  string `json:"company"`
+	Location string `json:"location"`
+	Role     string `json:"role"`
+	Start    string `json:"start"`
+	End      string `json:"end"`
+	// Roles lists the titles held in this job, newest first. Absent when there was only one.
+	Roles       []Role `json:"roles,omitempty"`
 	Description string `json:"description"`
 }
 
@@ -64,6 +74,8 @@ type LinkItem struct {
 	Label string `json:"label"`
 	URL   string `json:"url"`
 	Icon  string `json:"icon"`
+	// Personal marks something Dhev watches or reads. It belongs in About, not Contact.
+	Personal bool `json:"personal,omitempty"`
 }
 
 type Links struct {
