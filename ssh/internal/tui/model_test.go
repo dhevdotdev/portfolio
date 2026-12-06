@@ -313,17 +313,14 @@ func TestResizingKeepsTheSectionBeingRead(t *testing.T) {
 	}
 }
 
-func TestTheIndexStandsBesideThePageOnAWideScreen(t *testing.T) {
-	m := press(typed(newModel(datatest.Portfolio(), 120, 40, termenv.Ascii)), "2")
-	rows := screen(m)
-	if !strings.Contains(rows[2], "▌ Work         2") || !strings.Contains(rows[1], "  About") {
-		t.Errorf("the index should mark Work beside the page:\n%s", strings.Join(rows[:8], "\n"))
-	}
-	if !strings.Contains(rows[1], "Work") || strings.Contains(strings.Join(rows[:2], ""), "━") {
-		t.Errorf("a wide screen has no bar across the top:\n%s", strings.Join(rows[:3], "\n"))
-	}
-	narrow := screen(press(typed(newModel(datatest.Portfolio(), 95, 40, termenv.Ascii)), "2"))
-	if !strings.HasPrefix(strings.TrimSpace(narrow[0]), "About  Work  Education") || !strings.Contains(narrow[1], "━━━━") {
-		t.Errorf("under %d columns the index is a bar across the top:\n%s", wideFrom, strings.Join(narrow[:3], "\n"))
+func TestTheIndexIsAStripAcrossTheTopAtEveryWidth(t *testing.T) {
+	for _, width := range []int{60, 95, 120, 200} {
+		rows := screen(press(typed(newModel(datatest.Portfolio(), width, 40, termenv.Ascii)), "2"))
+		if !strings.HasPrefix(strings.TrimSpace(rows[0]), "About  Work  Education") || !strings.Contains(rows[1], "━━━━") {
+			t.Errorf("%d columns: the index should be a strip across the top:\n%s", width, strings.Join(rows[:3], "\n"))
+		}
+		if strings.TrimSpace(rows[2]) != "Work" {
+			t.Errorf("%d columns: the heading should sit under the strip, got %q", width, rows[2])
+		}
 	}
 }

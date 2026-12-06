@@ -1,5 +1,5 @@
 // Package tui is the app itself: the hero, then one section to a screen, with an index of the
-// sections beside them. It is the web page (src/app/page.tsx) in a terminal, and follows the
+// sections across the top. It is the web page (src/app/page.tsx) in a terminal, and follows the
 // same DESIGN.md. Over SSH every redrawn row crosses the network, so moving between sections
 // swaps whole screens instead of scrolling a long page row by row.
 package tui
@@ -24,11 +24,8 @@ const (
 	typeEvery = 50 * time.Millisecond
 	blinkHalf = 530 * time.Millisecond
 
-	// wideFrom is the narrowest screen with room for the index beside the page.
-	wideFrom = 96
 	// pageWidth is the most columns the page is set to, however wide the screen.
 	pageWidth = 84
-	railGap   = 4
 	// chromeFrom is the shortest screen that spends rows on the index and the footer.
 	chromeFrom = 8
 )
@@ -41,8 +38,6 @@ func tick(after time.Duration) tea.Cmd {
 
 // frame is how one screen size is divided up.
 type frame struct {
-	// wide puts the index beside the page; otherwise it is a bar across the top.
-	wide bool
 	// chrome is false on a screen too short for anything but the page.
 	chrome bool
 	// left is the margin before the first column, page the width of the page itself, and
@@ -51,24 +46,18 @@ type frame struct {
 }
 
 func divide(width, height int) frame {
-	f := frame{wide: width >= wideFrom, chrome: height >= chromeFrom, rows: max(height, 1)}
+	f := frame{chrome: height >= chromeFrom, rows: max(height, 1)}
 	margin := 2
 	if width < 50 {
 		margin = 1
 	}
-	beside := 0
-	if f.wide {
-		beside = views.RailWidth + railGap
-	}
-	if !f.chrome {
-		f.wide, beside = false, 0
-	} else {
-		// A row above the page and one below it for the index or air, and the footer.
+	if f.chrome {
+		// The index's two rows across the top, and the footer.
 		f.rows = height - 3
 	}
-	f.page = min(max(width-2*margin-beside, 1), pageWidth)
+	f.page = min(max(width-2*margin, 1), pageWidth)
 	// Centred when the screen is wider than the page needs.
-	f.left = max(margin, (width-beside-f.page)/2)
+	f.left = max(margin, (width-f.page)/2)
 	return f
 }
 
@@ -155,6 +144,7 @@ func (m *Model) scrollTo(line int) {
 	}
 	m.top = min(max(line, 0), m.last())
 }
+
 // at is the line whatever is on screen is scrolled to, and end the furthest it scrolls.
 func (m Model) at() int {
 	if m.helping {
@@ -300,22 +290,6 @@ func (m Model) View() string {
 		for _, line := range page {
 			rows = append(rows, margin+line)
 		}
-	case f.wide:
-		rail := views.Rail(m.sections, m.current(), m.styles)
-		gap := strings.Repeat(" ", railGap)
-		rows = append(rows, "")
-		for i := 0; i < f.rows; i++ {
-			beside := strings.Repeat(" ", views.RailWidth)
-			if i < len(rail) {
-				beside = rail[i]
-			}
-			line := ""
-			if i < len(page) {
-				line = page[i]
-			}
-			rows = append(rows, margin+beside+gap+line)
-		}
-		rows = append(rows, "")
 	default:
 		for _, line := range views.Bar(m.sections, m.current(), f.page, m.styles) {
 			rows = append(rows, margin+line)
@@ -332,11 +306,7 @@ func (m Model) View() string {
 		rows = append(rows, "")
 	}
 	if f.chrome {
-		foot := f.page
-		if f.wide {
-			foot += views.RailWidth + railGap
-		}
-		rows = append(rows, margin+views.Footer(foot, m.helping, m.place(), m.styles))
+		rows = append(rows, margin+views.Footer(f.page, m.helping, m.place(), m.styles))
 	}
 	rows = rows[:min(len(rows), m.height)]
 	for i, row := range rows {

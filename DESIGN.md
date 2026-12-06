@@ -152,7 +152,7 @@ The SSH app (`ssh/`) is the same page in a terminal, and the rules above hold th
 - The name is still the one loud thing. Where the screen has room it is set large in block characters, five dots by seven to a letter. It types in the same way, with the same cursor.
 - The hero fills the first screen and ends with the same cue. Its note reads "This site also runs in your browser." Down from the hero goes to About.
 - Each section has a screen to itself, and the index moves between them: tab and shift+tab step through, 1 to 6 jump. A section longer than the screen scrolls inside it, and only then does the footer offer scrolling. It is not one long page scrolled row by row: over SSH every row redrawn crosses the network, and a long scroll felt slow where switching screens is instant.
-- The index stands beside the page from 96 columns up and lies across the top below that. The section being read has a `primary` bar beside it, or a heavy `primary` rule under it.
+- The index is a strip across the top at every width, with a heavy `primary` rule under the section on screen. Where the names do not fit, it names that section alone.
 - The career chart is drawn with line characters on the same axis, to half a column. An end dated to the year thins and breaks up over one year.
 - A terminal cannot hang a link on a word, so the personal links follow the About text as a short list: the words that name them, then the address.
 - There is no repository list. The app reads `data/*.json` only.
