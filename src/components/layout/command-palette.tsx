@@ -112,10 +112,15 @@ export function PaletteTrigger() {
       type="button"
       className="palette-trigger"
       aria-haspopup="dialog"
+      aria-label="Search"
+      title="Search"
       onClick={() => window.dispatchEvent(new Event(OPEN_EVENT))}
     >
-      Search
-      {shortcut && <kbd>{shortcut}</kbd>}
+      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <circle cx="7" cy="7" r="4.5" stroke="currentColor" strokeWidth="1.5" />
+        <path d="M10.5 10.5L14 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      </svg>
+      {shortcut && <kbd aria-hidden="true">{shortcut}</kbd>}
     </button>
   );
 }

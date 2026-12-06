@@ -21,15 +21,17 @@ export function createGlyphs(): Scene {
   return {
     still: 20,
     fps: 16,
-    draw({ ctx, width, height, t, ink, font, clear }) {
+    draw({ ctx, width, height, t, ink, font, clear, weight }) {
       for (const shade of cells) shade.length = 0;
       const cols = Math.ceil(width / CELL_W);
       const rows = Math.ceil(height / CELL_H);
       for (let row = 0; row < rows; row += 1) {
+        // Below the hero, where the page is read, the weather thins out.
+        const strength = weight(row * CELL_H + CELL_H / 2);
         for (let col = 0; col < cols; col += 1) {
           // A little grain per cell breaks the field's edges up, so they do not read as rings.
           const grain = (((col * 7919 + row * 104729) % 97) / 97 - 0.5) * 0.07;
-          const density = smoothstep(0.4, 0.7, terrain(col * 0.042 + t * 0.02, row * 0.066, t * 0.035) + grain);
+          const density = smoothstep(0.4, 0.7, terrain(col * 0.042 + t * 0.02, row * 0.066, t * 0.035) + grain) * strength;
           if (density <= 0.02) continue;
           const x = col * CELL_W + CELL_W / 2;
           const y = row * CELL_H + CELL_H / 2;

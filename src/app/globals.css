@@ -133,7 +133,6 @@
 
 body {
   min-height: 100svh;
-  background: var(--base);
   color: var(--subtext0);
   font-family: var(--font-sans);
   font-size: var(--text-body);

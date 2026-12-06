@@ -1,7 +1,8 @@
-/* The canvas behind the hero's text. It fills the first screen and takes no part in layout. */
-.hero-backdrop {
-  position: absolute;
+/* The canvas behind the whole page. It stays put while the page scrolls over it and takes no part in layout. */
+.site-backdrop {
+  position: fixed;
   inset: 0;
+  z-index: -1;
   inline-size: 100%;
   block-size: 100%;
   pointer-events: none;
@@ -11,11 +12,11 @@
 
 /* It arrives after the page has painted, so it comes up from nothing instead of popping in. */
 @media (prefers-reduced-motion: no-preference) {
-  .hero-backdrop {
-    animation: hero-backdrop-in 900ms ease-out backwards;
+  .site-backdrop {
+    animation: site-backdrop-in 900ms ease-out backwards;
   }
 }
 
-@keyframes hero-backdrop-in {
+@keyframes site-backdrop-in {
   from { opacity: 0; }
 }

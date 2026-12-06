@@ -1,3 +1,4 @@
+import { SiteBackdrop } from "@/components/backdrop/site-backdrop";
 import { CommandPalette } from "@/components/layout/command-palette";
 import { SectionRail } from "@/components/layout/section-rail";
 import { RepoFeedProvider } from "@/components/repo-feed";
@@ -61,6 +62,7 @@ export default function Home() {
         </div>
       </div>
       <CommandPalette data={{ identity, experience, links }} />
+      <SiteBackdrop />
     </RepoFeedProvider>
   );
 }

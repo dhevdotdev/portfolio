@@ -31,9 +31,9 @@ The page asks the GitHub API for the public repositories in the visitor's browse
 bun run snapshot:repos
 ```
 
-### Hero backdrop
+### Backdrop
 
-A slow field of monospace glyphs moves behind the hero. It lives in `src/components/sections/hero-backdrop`; DESIGN.md has the rules it keeps.
+A slow field of monospace glyphs moves behind the whole page and keeps clear of the text. It lives in `src/components/backdrop`; DESIGN.md has the rules it keeps.
 
 ## SSH
 

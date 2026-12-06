@@ -2,7 +2,6 @@ import { CopyCommand } from "@/components/ui/copy-command";
 import type { CSSVars } from "@/lib/css-vars";
 import { resumePath, sshCommand, typeset } from "@/lib/format";
 import type { Identity } from "@/lib/types";
-import { HeroBackdrop } from "./hero-backdrop/hero-backdrop";
 import { HeroMore } from "./hero-more";
 import { HeroClock } from "./hero-clock";
 import "./hero.css";
@@ -26,7 +25,6 @@ export function Hero({ identity }: { identity: Identity }) {
 
   return (
     <header className="hero-screen">
-      <HeroBackdrop />
       <section className="hero wrap" id="top">
         <h1 className="hero-name" style={typing}>
           <span className="hero-line">

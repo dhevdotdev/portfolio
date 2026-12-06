@@ -119,27 +119,27 @@ Edges are square by default: bars, rules, the cursor. Only things you press are 
 - **Career chart.** One span per degree, job and role on a shared time axis, from the January of the earliest year to the day the page was built. A span still open runs to the right edge and is `primary`; the role held now is `green`. A date known only to the year fades out at that end instead of pretending to a month.
 - **Roles.** A job with more than one title lists them newest first, with dates. The current one is `green`. The progression is read from the titles and dates.
 - **Repository index.** The list is the saved copy until GitHub answers, and stays the saved copy when it refuses. A note beside the heading says which, in one sentence.
-- **Search.** Opens on Cmd K or Ctrl K, or from the index. It is an extra way around the page and never the only one.
+- **Search.** Opens on Cmd K or Ctrl K, or from the index. It is an extra way around the page and never the only one. Its button under the index is a magnifier and the key hint, with no word beside them; its accessible name is "Search". Touch screens get the magnifier alone.
 
 ## Motion
 
-Two things play once, as CSS over content that is already there, and one thing moves for as long as the hero is on screen.
+Two things play once, as CSS over content that is already there, and one thing moves for as long as the page is open.
 
 - The name types itself in on load, one character every 50ms, and the cursor then blinks for good. This is wanted: do not remove it for accessibility. Under reduced motion the name is simply there beside a steady cursor.
 - The career spans draw in order the first time the chart scrolls into view. If the chart is already on screen when the page arrives, or under reduced motion, or without script, they are simply there.
-- Behind the hero, a slow field of the page's own monospace glyphs (`. : + * #`) drifts like cloud cover, drawn from a noise field on a canvas (`src/components/sections/hero-backdrop/`). It is chosen because it is subtle: it gives the first screen life without competing with the name.
+- Behind the whole page, a slow field of the page's own monospace glyphs (`. : + * #`) drifts like cloud cover, drawn from a noise field on a canvas fixed to the viewport (`src/components/backdrop/`). It is at full strength on the hero's screen and thins out below it. It fills the empty space, the margins and the gaps between sections, and keeps clear of everything that is read, so the content scrolls over it like a page over a desk. Scrolling stirs it: each pixel scrolled adds a little drift. It is chosen because it is subtle: it gives the page life without competing with the name.
 
 Feedback to an action is short: the chip presses in, search fades in over 160ms. Nothing else animates. No section fades or slides in.
 
-### The hero backdrop
+### The backdrop
 
-Six backdrops were tried behind the full-screen hero: plain, a tracer streaming spans, glyphs, contour lines, the GitHub contribution calendar, and the sun's path over Chennai. Glyphs was chosen; the rest were deleted and stay in git history at commit 9e9cd4d.
+Six backdrops were tried behind the full-screen hero: plain, a tracer streaming spans, glyphs, contour lines, the GitHub contribution calendar, and the sun's path over Chennai. Glyphs was chosen and then extended from the hero to the whole page; the rest were deleted and stay in git history at commit 9e9cd4d.
 
 The backdrop has to keep these rules:
 
-- The hero's text keeps 4.5:1 against the brightest thing drawn behind it.
+- Text keeps 4.5:1 against the brightest thing drawn behind it. Below the hero the scene is almost entirely erased behind text, and the sticky index is kept clear wherever it sits.
 - Under reduced motion it is one still frame.
-- It stops drawing when the hero is scrolled away or the tab is hidden.
+- It draws at 16 frames a second, stops in a hidden tab, and repaints on scroll only to keep text clear.
 - It is drawn on a 2D canvas with a capped pixel count. No WebGL.
 - It takes no part in layout, so nothing shifts when it arrives, and the hero is complete without it.
 - It uses only the colours above.

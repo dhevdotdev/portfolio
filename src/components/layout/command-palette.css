@@ -4,6 +4,7 @@
   align-items: center;
   gap: 0.625rem;
   min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
   padding: 0;
   border: 0;
   background: none;
@@ -11,6 +12,11 @@
   font-family: var(--font-mono);
   font-size: var(--text-mono);
   cursor: pointer;
+}
+
+.palette-trigger svg {
+  inline-size: 0.9375rem;
+  block-size: 0.9375rem;
 }
 
 .palette-trigger kbd {
