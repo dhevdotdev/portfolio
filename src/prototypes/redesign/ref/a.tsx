@@ -1,24 +1,20 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { dateRange, monthNumber, slug, typeset, useRepoFeed, type CSSVars, type PortfolioData } from "../shared";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { dateRange, describeSource, monthNumber, useRepoFeed, type CSSVars, type PortfolioData } from "../shared";
 import {
   About,
   Contact,
   Education,
+  Jobs,
   Notable,
   RepoIndex,
-  RoleRows,
   Section,
   Shell,
   SourceNote,
   StackSection,
-  UsedLine,
   baseSections,
   isOpen,
-  roleSteps,
-  teamOf,
-  usedIn,
 } from "./kit";
 import "./a.css";
 
@@ -62,13 +58,30 @@ function careerSpans(data: PortfolioData, now: number): CareerSpan[] {
   return groups.sort((a, b) => (a[0]?.start ?? 0) - (b[0]?.start ?? 0)).flat();
 }
 
+/** The chart's time axis, for anything else drawn on it. */
+export interface CareerAxis {
+  /** Where an ISO day falls along the chart: 0 at its left edge, 1 at now. */
+  at: (day: string) => number;
+  years: number[];
+}
+
 /**
  * The history drawn the way a tracer draws a request: one span per degree, job and role on a
  * shared time axis, to scale, so the promotion is the point where one span hands over to the
  * next. The spans draw in order the first time the chart scrolls into view; with reduced motion,
- * or no script, they are simply there.
+ * or no script, they are simply there. A lane, when given, is more rows on the same axis under
+ * the spans, and the two groups are then named.
  */
-function CareerTrace({ data }: { data: PortfolioData }) {
+export function CareerTrace({
+  data,
+  lane,
+  laneNote,
+}: {
+  data: PortfolioData;
+  lane?: (axis: CareerAxis) => ReactNode;
+  /** What the lane's marks mean, added to the legend. */
+  laneNote?: string;
+}) {
   const ref = useRef<HTMLElement>(null);
   const [state, setState] = useState<"still" | "armed" | "played">("still");
 
@@ -100,6 +113,13 @@ function CareerTrace({ data }: { data: PortfolioData }) {
   const years: number[] = [];
   for (let year = from / 12; year * 12 <= now; year += 1) years.push(year);
   const axis: CSSVars = { "--year": `${(12 / length) * 100}%` };
+  const shared: CareerAxis = {
+    at: (day) => {
+      const [y, m, d] = day.split("-").map(Number);
+      return (y * 12 + (m - 1) + (d - 1) / 31 - from) / length;
+    },
+    years,
+  };
 
   return (
     <figure className="ra-career" ref={ref} data-state={state}>
@@ -119,6 +139,7 @@ function CareerTrace({ data }: { data: PortfolioData }) {
           })}
           <span className="ra-career-now">now</span>
         </p>
+        {lane && <p className="ra-lane">On the clock</p>}
         <ol role="list">
           {spans.map((span, i) => {
             const bar: CSSVars = {
@@ -146,10 +167,12 @@ function CareerTrace({ data }: { data: PortfolioData }) {
             );
           })}
         </ol>
+        {lane?.(shared)}
       </div>
-      {spans.some((s) => s.yearOnly) && (
+      {(spans.some((s) => s.yearOnly) || laneNote) && (
         <p className="ra-legend" aria-hidden="true">
-          A faded end is a date known only to the year.
+          {spans.some((s) => s.yearOnly) && "A faded end is a date known only to the year. "}
+          {laneNote}
         </p>
       )}
     </figure>
@@ -172,7 +195,11 @@ interface Trace {
   htmlBytes: number | null;
 }
 
-const API = "https://api.github.com/";
+/** The requests the page makes after it loads, each a span of its own. */
+const APIS = [
+  { name: "GitHub API", prefix: "https://api.github.com/" },
+  { name: "AniList API", prefix: "https://graphql.anilist.co" },
+];
 
 /** This page's own load, from the browser's performance timeline. Null until it has finished. */
 function readTrace(): Trace | null {
@@ -185,10 +212,13 @@ function readTrace(): Trace | null {
     { name: "DOM ready", start: nav.responseEnd, end: nav.domContentLoadedEventEnd },
     { name: "Assets loaded", start: nav.domContentLoadedEventEnd, end: nav.loadEventEnd },
   ];
-  // The first request for the repository list. One made long after the load belongs to a later view.
-  const api = performance.getEntriesByType("resource").find((e) => e.name.startsWith(API));
-  if (api && api.startTime < nav.loadEventEnd * 3 + 2000) {
-    spans.push({ name: "GitHub API", start: api.startTime, end: api.startTime + api.duration });
+  // The first request to each API. One made long after the load belongs to a later view.
+  const resources = performance.getEntriesByType("resource");
+  for (const { name, prefix } of APIS) {
+    const api = resources.find((e) => e.name.startsWith(prefix));
+    if (api && api.startTime < nav.loadEventEnd * 3 + 2000) {
+      spans.push({ name, start: api.startTime, end: api.startTime + api.duration });
+    }
   }
   const paint = performance.getEntriesByName("first-contentful-paint")[0];
   return {
@@ -215,7 +245,7 @@ function usePageTrace(): Trace | null {
     let observer: PerformanceObserver | undefined;
     try {
       observer = new PerformanceObserver((list) => {
-        if (list.getEntries().some((e) => e.name.startsWith(API))) read();
+        if (list.getEntries().some((e) => APIS.some((api) => e.name.startsWith(api.prefix)))) read();
       });
       observer.observe({ type: "resource", buffered: true });
     } catch {
@@ -247,13 +277,15 @@ function axisStep(total: number): number {
  * How this page reached this browser, drawn in the same spans as the history above it.
  * Nothing is rendered until the load has finished and been read.
  */
-function PageTrace() {
+export function PageTrace() {
   const trace = usePageTrace();
   if (!trace || trace.total <= 0) return null;
   const { spans, total, loaded, firstPaint, htmlBytes } = trace;
   const step = axisStep(total);
   const ticks: number[] = [];
-  for (let at = 0; at <= total * 0.88; at += step) ticks.push(at);
+  // A label starts at its tick and runs right, so the last one stops short of the edge: at a
+  // phone's width "1000 ms" set any further along would poke out of the page.
+  for (let at = 0; at <= total * 0.8; at += step) ticks.push(at);
   const vars: CSSVars = { "--step": `${(step / total) * 100}%`, "--paint": (firstPaint ?? 0) / total };
 
   return (
@@ -305,11 +337,10 @@ function PageTrace() {
 }
 
 /**
- * Variant A, Trace. Reference's records, with two things drawn as spans on a time axis:
+ * Trace, as accepted. Reference's records, with two things drawn as spans on a time axis:
  * the history that leads into Work, and the page's own load at the foot.
  */
 export function RefTrace({ data }: { data: PortfolioData }) {
-  const { experience, achievements, skills } = data;
   const { repos, source } = useRepoFeed(data.snapshot);
 
   return (
@@ -318,35 +349,22 @@ export function RefTrace({ data }: { data: PortfolioData }) {
 
       <Section id="work" title="Work">
         <CareerTrace data={data} />
-        {experience.items.map((job) => {
-          const steps = roleSteps(job);
-          return (
-            <article className="rf-record" key={job.company} id={`job-${slug(job.company)}`} tabIndex={-1}>
-              <p className="rf-when">
-                <span>{dateRange(job.start, job.end)}</span>
-                <span>{job.location}</span>
-              </p>
-              <div>
-                <h3>{job.company}</h3>
-                <p className="rf-role">{steps.length > 0 ? teamOf(job) : job.role}</p>
-                {steps.length > 0 && <RoleRows steps={steps} company={job.company} />}
-                <p className="rf-desc">{typeset(job.description)}</p>
-                <UsedLine used={usedIn(job, skills)} />
-              </div>
-            </article>
-          );
-        })}
+        <Jobs data={data} />
       </Section>
 
       <Education data={data} />
-      <Notable items={achievements.items} />
+      <Notable items={data.achievements.items} />
       <StackSection data={data} />
 
-      <Section id="repositories" title="Repositories" aside={<SourceNote source={source} snapshot={data.snapshot} />}>
+      <Section
+        id="repositories"
+        title="Repositories"
+        aside={<SourceNote live={source.kind === "live"}>{describeSource(source, data.snapshot)}</SourceNote>}
+      >
         <RepoIndex repos={repos} />
       </Section>
 
-      <Contact data={data} />
+      <Contact data={data} everyLink />
     </Shell>
   );
 }

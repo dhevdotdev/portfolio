@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type {
   About,
-  AchievementItem,
   Achievements,
   Education,
   Experience,
@@ -11,6 +10,7 @@ import type {
   Links,
   Skills,
 } from "@/lib/types";
+import type { AnimeSeed } from "./life/anime-data";
 
 /** Everything a direction renders, read from data/*.json by the server page. */
 export interface PortfolioData {
@@ -22,6 +22,8 @@ export interface PortfolioData {
   skills: Skills;
   links: Links;
   snapshot: RepoSnapshot;
+  /** The saved copy of the anime list, or null when the links name no AniList account. */
+  anime: AnimeSeed | null;
   /** When the page was built, as an ISO timestamp. */
   builtAt: string;
 }
@@ -44,14 +46,8 @@ export interface RepoSnapshot {
   repos: Repo[];
 }
 
-/** Where Dhev is. The data files give the city; the zone and coordinates follow from it. */
-export const HOME = {
-  timeZone: "Asia/Kolkata",
-  /** India keeps UTC+5:30 all year. */
-  utcOffsetMinutes: 330,
-  lat: 13.0827,
-  lon: 80.2707,
-} as const;
+/** Where Dhev is. The data files give the city; the zone follows from it. */
+export const HOME = { timeZone: "Asia/Kolkata" } as const;
 
 const timeFormat = new Intl.DateTimeFormat("en-US", {
   timeZone: HOME.timeZone,
@@ -193,12 +189,6 @@ export function useRepoFeed(snapshot: RepoSnapshot): { repos: Repo[]; source: Re
   return { repos, source };
 }
 
-const monthYear = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric" });
-
-export function formatPushed(iso: string): string {
-  return monthYear.format(new Date(iso));
-}
-
 export function hostAndPath(url: string): string {
   try {
     const u = new URL(url);
@@ -273,17 +263,18 @@ export function CopyCommand({ command }: { command: string }) {
 /**
  * The accepted hero: optional prompt, two-line name with a block cursor, tagline, meta line with the
  * live local time, the ssh command as the main action, then the resume and email links.
- * Styled once in base.css, so it is the same in every variant.
+ * Styled once in base.css, so it is the same in every variant. The whole name is in the markup;
+ * typing it in is CSS over that text, so it reads once and shows without script.
  */
 export function Hero({ data, prompt = true }: { data: PortfolioData; prompt?: boolean }) {
   const { identity } = data;
   const time = useHomeTime();
   const [first, ...rest] = identity.name.split(" ");
   const last = rest.join(" ");
-  const longest = Math.max(first.length, last.length);
   const host = identity.domain.split(".").pop();
   const resume = resumePath(identity);
-  const nameStyle: CSSVars = { "--name-len": longest };
+  // The first line takes one beat more than it has characters: the line break.
+  const nameStyle: CSSVars = { "--first-len": first.length, "--first-beats": first.length + 1, "--last-len": last.length };
 
   return (
     <section className="hero" id="top">
@@ -298,9 +289,11 @@ export function Hero({ data, prompt = true }: { data: PortfolioData; prompt?: bo
       )}
 
       <h1 className="hero-name" style={nameStyle}>
-        <span className="hero-line">{first}</span>{" "}
         <span className="hero-line">
-          {last}
+          <span className="hero-typed">{first}</span>
+        </span>{" "}
+        <span className="hero-line">
+          <span className="hero-typed">{last}</span>
           <span className="hero-cursor" aria-hidden="true" />
         </span>
       </h1>
@@ -371,85 +364,13 @@ export function monthNumber(text: string, edge: "start" | "end"): number {
   return Number(found[2]) * 12 + Math.max(0, month);
 }
 
-/** One job or degree, placed on a commit graph. */
-export interface Commit {
-  id: string;
-  kind: "job" | "school";
-  title: string;
-  role: string;
-  when: string;
-  place: string | null;
-  body: string | null;
-  start: number;
-  end: number;
-  /** True while the range is still open. */
-  current: boolean;
-  /** Achievements whose venue names this commit, shown the way git shows tags. */
-  tags: AchievementItem[];
-  /** 0 is the main line. 1 is a branch: a range that sits wholly inside another one. */
-  lane: 0 | 1;
-  used: string[];
-}
-
-/** Jobs and degrees as one history, newest first, with ranges inside other ranges on a branch. */
-export function buildHistory(data: PortfolioData): { commits: Commit[]; untagged: AchievementItem[] } {
-  const { experience, education, achievements, skills } = data;
-  const tagged = new Set<string>();
-  const commits: Commit[] = [
-    ...experience.items.map((job) => {
-      const tags = achievements.items.filter((a) => a.venue.toLowerCase().includes(job.company.toLowerCase()));
-      for (const t of tags) tagged.add(t.title);
-      return {
-        id: `job-${slug(job.company)}`,
-        kind: "job" as const,
-        title: job.company,
-        role: job.role,
-        when: dateRange(job.start, job.end),
-        place: job.location,
-        body: job.description,
-        start: monthNumber(job.start, "start"),
-        end: monthNumber(job.end, "end"),
-        current: !/\d{4}/.test(job.end),
-        tags,
-        lane: 0 as const,
-        used: skillsIn(`${job.role} ${job.description}`, skills),
-      };
-    }),
-    ...education.items.map((school) => ({
-      id: `school-${slug(school.institution)}`,
-      kind: "school" as const,
-      title: school.institution,
-      role: `${school.degree}, CGPA ${school.cgpa}`,
-      when: dateRange(school.start, school.end),
-      place: null,
-      body: null,
-      start: monthNumber(school.start, "start"),
-      end: monthNumber(school.end, "end"),
-      current: false,
-      tags: [],
-      lane: 0 as const,
-      used: [],
-    })),
-  ].sort((a, b) => b.start - a.start);
-
-  const history = commits.map((c) => ({
-    ...c,
-    lane: commits.some((o) => o !== c && o.start <= c.start && c.end <= o.end) ? (1 as const) : (0 as const),
-  }));
-  return { commits: history, untagged: achievements.items.filter((a) => !tagged.has(a.title)) };
-}
-
-const dayMonthYear = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
+export const dayMonthYear = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 /** One sentence on where the repository list came from. */
 export function describeSource(source: RepoSource, snapshot: RepoSnapshot): string {
   if (source.kind === "live") return `Live from the GitHub API, answered in ${source.ms} ms.`;
   const saved = `Saved copy from ${dayMonthYear.format(new Date(snapshot.fetched_at))}`;
   return source.kind === "checking" ? `${saved}. Asking GitHub for a newer one.` : `${saved}. ${source.reason}.`;
-}
-
-export function starLabel(count: number): string {
-  return `${count} ${count === 1 ? "star" : "stars"}`;
 }
 
 /** The id of the section nearest the top of the viewport, for marking it in a nav. */

@@ -90,7 +90,7 @@ function buildCommands(data: PortfolioData, repos: Repo[], sections: readonly Pa
     },
     ...links.items.map((link) => ({
       id: `link-${slug(link.label)}`,
-      group: "Contact",
+      group: link.personal ? "Off the clock" : "Contact",
       title: link.label,
       hint: hostAndPath(link.url),
       haystack: hay(link.label, link.url),

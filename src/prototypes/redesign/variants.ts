@@ -1,13 +1,9 @@
 import type { ComponentType } from "react";
-import { GraphVariant } from "./graph/graph";
-import { PanesVariant } from "./panes/panes";
 import { RefTrace } from "./ref/a";
-import { RefChangelog } from "./ref/b";
-import { RefLine } from "./ref/c";
-import { RefSpec } from "./ref/d";
-import { RefCrossReference } from "./ref/e";
-import { ReferenceVariant } from "./reference/reference";
 import type { PortfolioData } from "./shared";
+import { TraceA } from "./trace/a";
+import { TraceB } from "./trace/b";
+import { TraceC } from "./trace/c";
 
 export interface Variant {
   slug: string;
@@ -16,16 +12,12 @@ export interface Variant {
 }
 
 /**
- * Answers to what follows the hero, in picker order: Reference as it was, the five refinements
- * of it (ref-a to ref-e), then the two earlier layouts.
+ * Trace as it was accepted, then three takes on it that give life outside work a place:
+ * woven into the timeline, as a section of its own, and as half of the page.
  */
 export const VARIANTS: readonly Variant[] = [
-  { slug: "reference", name: "Reference", Component: ReferenceVariant },
   { slug: "ref-a", name: "Trace", Component: RefTrace },
-  { slug: "ref-b", name: "Changelog", Component: RefChangelog },
-  { slug: "ref-c", name: "Line", Component: RefLine },
-  { slug: "ref-d", name: "Spec", Component: RefSpec },
-  { slug: "ref-e", name: "Cross-ref", Component: RefCrossReference },
-  { slug: "graph", name: "Graph", Component: GraphVariant },
-  { slug: "panes", name: "Panes", Component: PanesVariant },
+  { slug: "trace-a", name: "Trace A", Component: TraceA },
+  { slug: "trace-b", name: "Trace B", Component: TraceB },
+  { slug: "trace-c", name: "Trace C", Component: TraceC },
 ];

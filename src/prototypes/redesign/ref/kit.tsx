@@ -1,13 +1,12 @@
 "use client";
 
-import type { ReactNode } from "react";
-import type { AchievementItem, ExperienceItem, Skills } from "@/lib/types";
+import { createContext, useContext, type HTMLAttributes, type ReactNode } from "react";
+import type { AchievementItem, ExperienceItem, LinkItem, Skills } from "@/lib/types";
 import { fontVars } from "../fonts";
 import { Palette, PaletteTrigger } from "../palette";
 import {
   Hero,
   dateRange,
-  describeSource,
   resumePath,
   skillsIn,
   slug,
@@ -16,36 +15,17 @@ import {
   type CSSVars,
   type PortfolioData,
   type Repo,
-  type RepoSnapshot,
-  type RepoSource,
 } from "../shared";
 import "../base.css";
 import "./ref.css";
 
 /*
- * Shared by the five refined Reference variants (ref-a to ref-e): the page shell with its sticky
- * index, the sections every variant sets the same way, and the readers that turn a job in
- * data/experience.json into its roles, team and sentences. Each variant brings its own Work and
- * repositories.
+ * Shared by Trace and the takes on it: the page shell with its sticky index, the sections every
+ * variant sets the same way, and the readers that turn a job in data/experience.json into its
+ * roles and team.
  */
 
-const PARTICLES = new Set(["up", "out", "off", "over", "down"]);
-
-/** A description as its sentences. */
-export function sentences(text: string): string[] {
-  const parts = text.split(/\.\s+(?=[A-Z])/);
-  return parts.map((part, i) => (i < parts.length - 1 ? `${part}.` : part));
-}
-
-/** A sentence as its leading verb and what follows: "Set up" and "the pipeline". */
-export function leadVerb(sentence: string): { verb: string; rest: string } {
-  const words = sentence.split(" ");
-  const second = words[1]?.toLowerCase() ?? "";
-  const take = words.length > 2 && (words[0] === "Also" || PARTICLES.has(second)) ? 2 : 1;
-  return { verb: words.slice(0, take).join(" "), rest: words.slice(take).join(" ") };
-}
-
-export function capitalize(text: string): string {
+function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
@@ -59,24 +39,13 @@ export interface RoleStep {
   start: string;
   end: string;
   current: boolean;
-  /** How the role began: a promotion from the one before it, or joining the company. */
-  note: string | null;
-  promoted: boolean;
 }
 
 /** A job's roles, newest first. Empty when the data gives the job a single role. */
 export function roleSteps(job: ExperienceItem): RoleStep[] {
   const roles = job.roles ?? [];
   if (roles.length < 2) return [];
-  return roles.map((role, i) => {
-    const promoted = i < roles.length - 1;
-    return {
-      ...role,
-      current: isOpen(role.end),
-      promoted,
-      note: promoted ? `Promoted from ${roles[i + 1].title}` : "Joined",
-    };
-  });
+  return roles.map((role) => ({ ...role, current: isOpen(role.end) }));
 }
 
 /** The job's role line without the current title in front of it: the team. */
@@ -90,37 +59,24 @@ export function usedIn(job: ExperienceItem, skills: Skills): string[] {
   return skillsIn(`${job.role} ${job.description}`, skills);
 }
 
-/** The skills a repository's description, language and topics name. */
-export function usedInRepo(repo: Repo, skills: Skills): string[] {
-  const topics = repo.topics.map((t) => t.replace(/-/g, " "));
-  return skillsIn([repo.description, repo.language, ...topics].filter(Boolean).join(" . "), skills);
+/** The links for reaching Dhev, without the ones that show what he watches and reads. */
+export function reachLinks(items: LinkItem[]): LinkItem[] {
+  return items.filter((link) => !link.personal);
 }
 
-/** Achievements whose venue names the company, and the rest. */
-export function splitAchievements(
-  items: AchievementItem[],
-  jobs: ExperienceItem[],
-): { byCompany: Map<string, AchievementItem[]>; rest: AchievementItem[] } {
-  const byCompany = new Map<string, AchievementItem[]>();
-  const rest: AchievementItem[] = [];
-  for (const item of items) {
-    const job = jobs.find((j) => item.venue.toLowerCase().includes(j.company.toLowerCase()));
-    if (job) byCompany.set(job.company, [...(byCompany.get(job.company) ?? []), item]);
-    else rest.push(item);
-  }
-  return { byCompany, rest };
+export function personalLinks(items: LinkItem[]): LinkItem[] {
+  return items.filter((link) => link.personal);
 }
 
 export interface RefSection {
   id: string;
   label: string;
   count: number | null;
-  /** A section number, for the variant that numbers them. */
-  mark?: string;
-  sub?: { id: string; label: string; mark: string }[];
+  /** The half of the page the section belongs to, for the variant that splits it in two. */
+  group?: string;
 }
 
-/** The sections of the unchanged Reference order, with their counts. */
+/** The sections of the unchanged Trace order, with their counts. */
 export function baseSections(data: PortfolioData, repoCount: number): RefSection[] {
   const { experience, education, achievements, skills } = data;
   return [
@@ -134,13 +90,32 @@ export function baseSections(data: PortfolioData, repoCount: number): RefSection
   ];
 }
 
+/** Sections in page order, with neighbours that share a group gathered under its name. */
+function railEntries(sections: RefSection[]): { group: string | null; sections: RefSection[] }[] {
+  const entries: { group: string | null; sections: RefSection[] }[] = [];
+  for (const section of sections) {
+    const last = entries[entries.length - 1];
+    if (section.group && last?.group === section.group) last.sections.push(section);
+    else entries.push({ group: section.group ?? null, sections: [section] });
+  }
+  return entries;
+}
+
+function RailLink({ section, active }: { section: RefSection; active: boolean }) {
+  return (
+    <a href={`#${section.id}`} aria-current={active ? "location" : undefined}>
+      <span>{section.label}</span>
+      {section.count !== null && <span className="rf-rail-count">{section.count}</span>}
+    </a>
+  );
+}
+
 /** The page every variant shares: hero, the sticky index, the sections, and search. */
 export function Shell({
   data,
   variant,
   sections,
   repos,
-  railExtra,
   footer,
   children,
 }: {
@@ -148,7 +123,6 @@ export function Shell({
   variant: string;
   sections: RefSection[];
   repos: Repo[];
-  railExtra?: ReactNode;
   footer?: ReactNode;
   children: ReactNode;
 }) {
@@ -165,34 +139,26 @@ export function Shell({
       <div className="rf-layout v-wrap">
         <nav className="rf-rail" aria-label="Sections">
           <ol role="list">
-            {sections.map((s) => (
-              <li key={s.id}>
-                <a href={`#${s.id}`} aria-current={active === s.id ? "location" : undefined}>
-                  <span>
-                    {s.mark && <span className="rf-mark">{s.mark}</span>}
-                    {s.label}
-                  </span>
-                  {s.count !== null && <span className="rf-rail-count">{s.count}</span>}
-                </a>
-                {s.sub && (
+            {railEntries(sections).map((entry) =>
+              entry.group ? (
+                <li key={entry.group} className="rf-rail-group" data-group={slug(entry.group)}>
+                  <span>{entry.group}</span>
                   <ol role="list">
-                    {s.sub.map((sub) => (
-                      <li key={sub.id}>
-                        <a href={`#${sub.id}`}>
-                          <span>
-                            <span className="rf-mark">{sub.mark}</span>
-                            {sub.label}
-                          </span>
-                        </a>
+                    {entry.sections.map((s) => (
+                      <li key={s.id}>
+                        <RailLink section={s} active={active === s.id} />
                       </li>
                     ))}
                   </ol>
-                )}
-              </li>
-            ))}
+                </li>
+              ) : (
+                <li key={entry.sections[0].id}>
+                  <RailLink section={entry.sections[0]} active={active === entry.sections[0].id} />
+                </li>
+              ),
+            )}
           </ol>
           <PaletteTrigger />
-          {railExtra}
         </nav>
 
         <main className="rf-main">{children}</main>
@@ -204,26 +170,47 @@ export function Shell({
   );
 }
 
+/** The heading level of a section title. A record's title sits one level below it. */
+const SectionLevel = createContext<2 | 3>(2);
+
+function Heading({ level, ...rest }: { level: 2 | 3 | 4 } & HTMLAttributes<HTMLHeadingElement>) {
+  const Tag = `h${level}` as const;
+  return <Tag {...rest} />;
+}
+
+/**
+ * One half of a page split in two: its name as a heading, with the sections inside it one
+ * heading level down. It adds no wrapper, so those sections stay children of the main column.
+ */
+export function Part({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return (
+    <>
+      <h2 className="rf-part" id={`rf-part-${id}`} data-part={id}>
+        {title}
+      </h2>
+      <SectionLevel.Provider value={3}>{children}</SectionLevel.Provider>
+    </>
+  );
+}
+
 export function Section({
   id,
   title,
-  mark,
   aside,
   children,
 }: {
   id: string;
   title: string;
-  mark?: string;
   aside?: ReactNode;
   children: ReactNode;
 }) {
+  const level = useContext(SectionLevel);
   return (
     <section id={id} tabIndex={-1} aria-labelledby={`rf-h-${id}`}>
       <div className="rf-head">
-        <h2 id={`rf-h-${id}`}>
-          {mark && <span className="rf-mark">{mark}</span>}
+        <Heading level={level} id={`rf-h-${id}`}>
           {title}
-        </h2>
+        </Heading>
         {aside}
       </div>
       {children}
@@ -231,9 +218,19 @@ export function Section({
   );
 }
 
-export function About({ data, mark }: { data: PortfolioData; mark?: string }) {
+/** The title of one record: a job, a school, a paper. */
+export function Title({ long = false, children }: { long?: boolean; children: ReactNode }) {
+  const level = useContext(SectionLevel);
   return (
-    <Section id="about" title="About" mark={mark}>
+    <Heading level={level === 2 ? 3 : 4} className={long ? "rf-title rf-long" : "rf-title"}>
+      {children}
+    </Heading>
+  );
+}
+
+export function About({ data }: { data: PortfolioData }) {
+  return (
+    <Section id="about" title="About">
       <div className="rf-prose">
         {data.about.paragraphs.map((p) => (
           <p key={p}>{typeset(p)}</p>
@@ -243,27 +240,53 @@ export function About({ data, mark }: { data: PortfolioData; mark?: string }) {
   );
 }
 
+/** Every job as a record: when and where on the left, what it was on the right. */
+export function Jobs({ data }: { data: PortfolioData }) {
+  return data.experience.items.map((job) => {
+    const steps = roleSteps(job);
+    return (
+      <article className="rf-record" key={job.company} id={`job-${slug(job.company)}`} tabIndex={-1}>
+        <p className="rf-when">
+          <span>{dateRange(job.start, job.end)}</span>
+          <span>{job.location}</span>
+        </p>
+        <div>
+          <Title>{job.company}</Title>
+          <p className="rf-role">{steps.length > 0 ? teamOf(job) : job.role}</p>
+          {steps.length > 0 && <RoleRows steps={steps} company={job.company} />}
+          <p className="rf-desc">{typeset(job.description)}</p>
+          <UsedLine used={usedIn(job, data.skills)} />
+        </div>
+      </article>
+    );
+  });
+}
+
+export function EducationRecords({ data }: { data: PortfolioData }) {
+  return data.education.items.map((school) => (
+    <article className="rf-record" key={school.institution}>
+      <p className="rf-when">
+        <span>{dateRange(school.start, school.end)}</span>
+      </p>
+      <div>
+        <Title>{school.institution}</Title>
+        <p className="rf-role">
+          {school.degree}, CGPA {school.cgpa}
+        </p>
+      </div>
+    </article>
+  ));
+}
+
 export function Education({ data }: { data: PortfolioData }) {
   return (
     <Section id="education" title="Education">
-      {data.education.items.map((school) => (
-        <article className="rf-record" key={school.institution}>
-          <p className="rf-when">
-            <span>{dateRange(school.start, school.end)}</span>
-          </p>
-          <div>
-            <h3>{school.institution}</h3>
-            <p className="rf-role">
-              {school.degree}, CGPA {school.cgpa}
-            </p>
-          </div>
-        </article>
-      ))}
+      <EducationRecords data={data} />
     </Section>
   );
 }
 
-export function AchievementLink({ item }: { item: AchievementItem }) {
+function AchievementLink({ item }: { item: AchievementItem }) {
   if (!item.url) return null;
   return (
     <a className="rf-link" href={item.url} target="_blank" rel="noopener noreferrer">
@@ -272,36 +295,34 @@ export function AchievementLink({ item }: { item: AchievementItem }) {
   );
 }
 
+export function NotableRecords({ items }: { items: AchievementItem[] }) {
+  return items.map((item) => (
+    <article className="rf-record" key={item.title}>
+      <p className="rf-when">
+        <span>{capitalize(item.type)}</span>
+      </p>
+      <div>
+        <Title long>{typeset(item.title)}</Title>
+        <p className="rf-role">{item.venue}</p>
+        {item.url && (
+          <p className="rf-more">
+            <AchievementLink item={item} />
+          </p>
+        )}
+      </div>
+    </article>
+  ));
+}
+
 export function Notable({ items }: { items: AchievementItem[] }) {
   return (
     <Section id="notable" title="Notable">
-      {items.map((item) => (
-        <article className="rf-record" key={item.title}>
-          <p className="rf-when">
-            <span>{capitalize(item.type)}</span>
-          </p>
-          <div>
-            <h3 className="rf-long">{typeset(item.title)}</h3>
-            <p className="rf-role">{item.venue}</p>
-            {item.url && (
-              <p className="rf-more">
-                <AchievementLink item={item} />
-              </p>
-            )}
-          </div>
-        </article>
-      ))}
+      <NotableRecords items={items} />
     </Section>
   );
 }
 
-export function StackSection({
-  data,
-  renderItem = (item) => item,
-}: {
-  data: PortfolioData;
-  renderItem?: (item: string) => ReactNode;
-}) {
+export function StackSection({ data }: { data: PortfolioData }) {
   return (
     <Section id="stack" title="Stack">
       <dl className="rf-stack">
@@ -311,7 +332,7 @@ export function StackSection({
             <dd>
               <ul>
                 {group.items.map((item) => (
-                  <li key={item}>{renderItem(item)}</li>
+                  <li key={item}>{item}</li>
                 ))}
               </ul>
             </dd>
@@ -322,40 +343,47 @@ export function StackSection({
   );
 }
 
-/** Contact: the address and the links. The ssh command lives in the hero only. */
-export function Contact({ data }: { data: PortfolioData }) {
+/**
+ * Contact: the address, then where else to reach Dhev, with the resume last.
+ * The ssh command lives in the hero only. The accepted Trace lists every link, resume first.
+ */
+export function Contact({ data, everyLink = false }: { data: PortfolioData; everyLink?: boolean }) {
   const { identity, links } = data;
+  const resume = (
+    <li key="resume">
+      <a href={resumePath(identity)}>Resume</a>
+    </li>
+  );
   return (
     <Section id="contact" title="Contact">
       <p className="rf-email">
         <a href={`mailto:${identity.email}`}>{identity.email}</a>
       </p>
       <ul className="v-links rf-reach">
-        <li>
-          <a href={resumePath(identity)}>Resume</a>
-        </li>
-        {links.items.map((link) => (
+        {everyLink && resume}
+        {(everyLink ? links.items : reachLinks(links.items)).map((link) => (
           <li key={link.url}>
             <a href={link.url} target="_blank" rel="noopener noreferrer">
               {link.label}
             </a>
           </li>
         ))}
+        {!everyLink && resume}
       </ul>
     </Section>
   );
 }
 
-/** One sentence on where the repository list came from, with a dot that is green when live. */
-export function SourceNote({ source, snapshot }: { source: RepoSource; snapshot: RepoSnapshot }) {
+/** One sentence on where a list came from, with a dot that is green when the answer is live. */
+export function SourceNote({ live, children }: { live: boolean; children: ReactNode }) {
   return (
-    <p className="rf-source" data-kind={source.kind}>
-      {describeSource(source, snapshot)}
+    <p className="rf-source" data-kind={live ? "live" : "saved"}>
+      {children}
     </p>
   );
 }
 
-/** The roles held at one company, newest first, with how each began. */
+/** The roles held at one company, newest first. The one held now is marked by its colour. */
 export function RoleRows({ steps, company }: { steps: RoleStep[]; company: string }) {
   return (
     <ol className="rf-roles" role="list" aria-label={`Roles at ${company}, newest first`}>
@@ -363,11 +391,6 @@ export function RoleRows({ steps, company }: { steps: RoleStep[]; company: strin
         <li key={step.title} data-current={step.current || undefined}>
           <span className="rf-roles-title">{step.title}</span>
           <span className="rf-roles-when">{dateRange(step.start, step.end)}</span>
-          {step.note && (
-            <span className="rf-roles-note" data-promoted={step.promoted || undefined}>
-              {step.note}
-            </span>
-          )}
         </li>
       ))}
     </ol>
@@ -391,7 +414,7 @@ export function UsedLine({ used }: { used: string[] }) {
  * What a repository is shows on the line under the index for the one pointed at or focused,
  * and under each name where there is no pointer to hover with.
  */
-export function RepoIndex({ repos, uses }: { repos: Repo[]; uses?: (repo: Repo) => string }) {
+export function RepoIndex({ repos }: { repos: Repo[] }) {
   const rows: CSSVars = {
     "--rows-3": Math.ceil(repos.length / 3),
     "--rows-2": Math.ceil(repos.length / 2),
@@ -401,7 +424,7 @@ export function RepoIndex({ repos, uses }: { repos: Repo[]; uses?: (repo: Repo) 
       {repos.map((repo) => {
         const tip = `rf-tip-${slug(repo.name)}`;
         return (
-          <li key={repo.name} data-uses={uses?.(repo) || undefined}>
+          <li key={repo.name}>
             <a
               href={repo.html_url}
               target="_blank"

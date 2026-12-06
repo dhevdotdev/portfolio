@@ -1,6 +1,6 @@
 /*
- * Variant A, Trace. Two things are drawn rather than written, in one vocabulary of spans on a
- * ruled time axis: the history that leads into Work, and how this page loaded.
+ * Trace. Two things are drawn rather than written, in one vocabulary of spans on a ruled time
+ * axis: the history that leads into Work, and how this page loaded.
  */
 
 /* The history: one span per degree, job and role, to scale. */
@@ -38,6 +38,26 @@
   inset-inline: auto 0;
   padding-inline: 0;
   color: var(--peach);
+}
+
+/* The name of a group of rows, when the chart holds more than the career. */
+.ra-lane {
+  padding-block: 0.75rem 0.125rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-s);
+  color: var(--overlay2);
+}
+
+/* The first name sits beside the axis, in the column the row labels use. */
+.ra-career-axis + .ra-lane {
+  inline-size: var(--when);
+  margin-block-start: -1.75rem;
+  padding-block: 0.3125rem 0.1875rem;
+}
+
+:is(ol, ul) + .ra-lane {
+  margin-block-start: 0.5rem;
+  border-block-start: 1px solid var(--surface0);
 }
 
 /* The spans start where the text of each job below starts. */
@@ -89,6 +109,11 @@
   background: var(--peach);
 }
 
+/* The role held now, in the green it has in the list of roles below. */
+.ra-career li[data-open][data-child] .ra-career-bar {
+  background: var(--green);
+}
+
 .ra-career li[data-year-only] .ra-career-bar {
   -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
   mask-image: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
@@ -120,6 +145,11 @@
 @media (width < 48rem) {
   .ra-career-axis {
     margin-inline-start: 0;
+  }
+
+  .ra-career-axis + .ra-lane {
+    inline-size: auto;
+    margin-block-start: 0;
   }
 
   /* Too close to the last year to stand beside it at this width; the caption already says "to now". */
