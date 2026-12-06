@@ -231,7 +231,7 @@ func TestHelpScrollsOnAScreenTooShortForIt(t *testing.T) {
 	}
 	end := press(help, "G")
 	last := strings.Join(screen(end), "\n")
-	if !strings.Contains(last, "anywhere else in it.") || !strings.HasSuffix(last, "end") {
+	if !strings.Contains(last, "terminal.") || !strings.HasSuffix(last, "end") {
 		t.Errorf("G should reach the end of the help:\n%s", last)
 	}
 	if end.top != m.top {

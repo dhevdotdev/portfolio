@@ -74,11 +74,8 @@ type key struct{ keys, does string }
 var keys = []key{
 	{"tab  shift+tab", "next, previous section"},
 	{"1 to 6", "go to a section"},
-	{"j  k  ↓  ↑", "scroll a line, where a section is longer than the screen"},
-	{"space  b", "scroll a screen"},
-	{"d  u", "scroll half a screen"},
-	{"g  G", "start, end of the section"},
-	{"?", "these keys"},
+	{"j  k  ↓  ↑", "scroll a section too long for the screen"},
+	{"?", "show, hide these keys"},
 	{"q", "quit"},
 }
 
@@ -100,7 +97,7 @@ func Help(limit int, s theme.Styles) []string {
 		out = append(out, beside([]string{s.Text.Render(k.keys)}, column, each(s.Quiet, wrap(k.does, limit-column)))...)
 	}
 	out = append(out, "")
-	note := "The mouse is left to your terminal, so text selects and links open the way they do anywhere else in it."
+	note := "The mouse selects text and opens links, as it does anywhere in your terminal."
 	return append(out, each(s.Quiet, wrap(note, min(limit, proseWidth)))...)
 }
 

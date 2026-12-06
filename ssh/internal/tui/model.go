@@ -155,6 +155,7 @@ func (m *Model) scrollTo(line int) {
 	}
 	m.top = min(max(line, 0), m.last())
 }
+
 // at is the line whatever is on screen is scrolled to, and end the furthest it scrolls.
 func (m Model) at() int {
 	if m.helping {
