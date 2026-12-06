@@ -34,16 +34,18 @@ export function Repositories() {
           const about = `repo-${slug(repo.name)}-about`;
           return (
             <li key={repo.name}>
-              <a
-                href={repo.html_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-describedby={repo.description ? about : undefined}
-              >
-                {repo.name}
-              </a>
-              <span className="repo-leader" aria-hidden="true" />
-              <span className="repo-lang">{repo.language ?? ""}</span>
+              <div className="repo-line">
+                <a
+                  href={repo.html_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-describedby={repo.description ? about : undefined}
+                >
+                  <span className="repo-name">{repo.name}</span>
+                </a>
+                <span className="repo-leader" aria-hidden="true" />
+                <span className="repo-lang">{repo.language ?? ""}</span>
+              </div>
               {repo.description && (
                 <p className="repo-tip" id={about}>
                   <b aria-hidden="true">{repo.name}</b>

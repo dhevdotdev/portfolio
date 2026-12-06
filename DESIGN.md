@@ -111,7 +111,7 @@ Edges are square by default: bars, rules, the cursor. Only things you press are 
 
 ## Components
 
-- **Hero.** The name on two lines with a block cursor, the tagline, one meta line (title, city, the live local time there), then the ssh command as the main action with the resume and the address beside it. The whole name is in the HTML as the page's `h1`. At the foot of the screen a small mono link, a chevron and "About", says the page goes on and leads to the first section. It is left out when the screen is under 30rem tall, where the page visibly runs off the bottom anyway.
+- **Hero.** The name on two lines with a block cursor, the tagline, one meta line (title, city, the live local time there), then the ssh command as the main action with the resume and the address beside it. The whole name is in the HTML as the page's `h1`. At the foot of the screen a small mono link, a chevron and "About", says the page goes on and leads to the first section. It is left out when the screen is under 30rem tall, where the page visibly runs off the bottom anyway. It fades out as soon as the reader scrolls, since from there the index and the section heading say the same thing.
 - **Command chip.** The whole chip is the button. Its badge reads "copy", then "copied" in `green` for a moment. This is the only place the ssh command is offered.
 - **Index.** Each section with how many entries it holds. The one being read is marked in `primary`. The search button sits under it.
 - **Section.** A hairline, a small heading, an optional note beside the heading, then content.
@@ -123,18 +123,19 @@ Edges are square by default: bars, rules, the cursor. Only things you press are 
 
 ## Motion
 
-Motion happens once, in two places, and is CSS over content that is already there.
+Two things play once, as CSS over content that is already there, and one thing moves for as long as the hero is on screen.
 
 - The name types itself in on load, one character every 50ms, and the cursor then blinks for good. This is wanted: do not remove it for accessibility. Under reduced motion the name is simply there beside a steady cursor.
 - The career spans draw in order the first time the chart scrolls into view. If the chart is already on screen when the page arrives, or under reduced motion, or without script, they are simply there.
+- Behind the hero, a slow field of the page's own monospace glyphs (`. : + * #`) drifts like cloud cover, drawn from a noise field on a canvas (`src/components/sections/hero-backdrop/`). It is chosen because it is subtle: it gives the first screen life without competing with the name.
 
 Feedback to an action is short: the chip presses in, search fades in over 160ms. Nothing else animates. No section fades or slides in.
 
-### Open: what sits behind the hero
+### The hero backdrop
 
-Not decided. Now that the hero fills a screen, Dhev is choosing whether something moves behind its text, and what. The options are in `src/components/sections/hero-backdrop/`, and a bar at the foot of the home page switches between them (also `?hero=<name>`). Record the choice here when it is made. If the choice moves, the opening line of Motion ("Motion happens once, in two places") changes with it.
+Six backdrops were tried behind the full-screen hero: plain, a tracer streaming spans, glyphs, contour lines, the GitHub contribution calendar, and the sun's path over Chennai. Glyphs was chosen; the rest were deleted and stay in git history at commit 9e9cd4d.
 
-Whatever is chosen has to keep these rules, which every option was built to:
+The backdrop has to keep these rules:
 
 - The hero's text keeps 4.5:1 against the brightest thing drawn behind it.
 - Under reduced motion it is one still frame.
@@ -143,6 +144,19 @@ Whatever is chosen has to keep these rules, which every option was built to:
 - It takes no part in layout, so nothing shifts when it arrives, and the hero is complete without it.
 - It uses only the colours above.
 - It is not a gradient blob or a particle field. It should look like it belongs to this page.
+
+## In the terminal
+
+The SSH app (`ssh/`) is the same page in a terminal, and the rules above hold there. What changes is the means.
+
+- The name is still the one loud thing. Where the screen has room it is set large in block characters, five dots by seven to a letter. It types in the same way, with the same cursor.
+- The hero fills the first screen and ends with the same cue. Its note reads "This site also runs in your browser."
+- The index stands beside the page from 96 columns up and lies across the top below that. The section being read has a `primary` bar beside it, or a heavy `primary` rule under it.
+- The career chart is drawn with line characters on the same axis, to half a column. An end dated to the year thins and breaks up over one year.
+- A terminal cannot hang a link on a word, so the personal links follow the About text as a short list: the words that name them, then the address.
+- There is no repository list. The app reads `data/*.json` only.
+- The page colour is painted behind every row. Terminals with fewer colours get the nearest stand-ins, and one with none gets plain text, so nothing may depend on colour alone: the current role also reads "Present", and the section being read is marked by a glyph.
+- It does not dress up as a shell either: no prompts and no fake commands.
 
 ## Do's and Don'ts
 

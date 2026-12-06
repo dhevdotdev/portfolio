@@ -31,6 +31,15 @@
   font-family: var(--font-mono);
   font-size: var(--text-mono);
   color: var(--subtext0);
+  transition: opacity 200ms ease-out, visibility 0s linear 0s;
+}
+
+/* Gone once the reader scrolls: by then the index and the section heading say the same thing. */
+.hero-more[data-scrolled] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 200ms ease-out, visibility 0s linear 200ms;
 }
 
 .hero-more svg {
@@ -48,7 +57,6 @@
     display: none;
   }
 }
-
 
 .hero-name {
   font-family: var(--font-mono);

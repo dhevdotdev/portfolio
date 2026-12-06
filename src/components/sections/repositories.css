@@ -43,8 +43,19 @@
   padding: 0.4375rem 2.5rem 0.4375rem 0;
 }
 
+/* Name, leader and language always share one line: a long name shortens, the language never wraps. */
+.repo-line {
+  display: flex;
+  flex: 0 0 100%;
+  align-items: baseline;
+  gap: 0 0.625rem;
+  min-inline-size: 0;
+}
+
 .repo-index a {
   position: relative;
+  display: flex;
+  min-inline-size: 0;
   font-weight: 600;
   color: var(--text);
   text-decoration: none;
@@ -57,6 +68,12 @@
   inset: -0.625rem -0.25rem;
 }
 
+.repo-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .repo-leader {
   flex: 1 0 1rem;
   border-block-end: 1px dotted var(--surface1);
@@ -64,6 +81,7 @@
 }
 
 .repo-lang {
+  flex-shrink: 0;
   margin-inline-start: auto;
   color: var(--subtext0);
   white-space: nowrap;
@@ -99,8 +117,8 @@
     visibility: visible;
   }
 
-  .repo-index li:is(:hover, :focus-within) > a,
-  .repo-index:not(:has(li:is(:hover, :focus-within))) > li:first-child > a {
+  .repo-index li:is(:hover, :focus-within) a,
+  .repo-index:not(:has(li:is(:hover, :focus-within))) > li:first-child a {
     color: var(--peach);
   }
 }

@@ -3,6 +3,7 @@ import type { CSSVars } from "@/lib/css-vars";
 import { resumePath, sshCommand, typeset } from "@/lib/format";
 import type { Identity } from "@/lib/types";
 import { HeroBackdrop } from "./hero-backdrop/hero-backdrop";
+import { HeroMore } from "./hero-more";
 import { HeroClock } from "./hero-clock";
 import "./hero.css";
 
@@ -60,12 +61,7 @@ export function Hero({ identity }: { identity: Identity }) {
       </section>
 
       <div className="wrap">
-        <a className="hero-more" href="#about">
-          <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
-            <path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          About
-        </a>
+        <HeroMore />
       </div>
     </header>
   );

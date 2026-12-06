@@ -2,13 +2,9 @@ export type RGB = readonly [number, number, number];
 
 /** The palette tokens a backdrop draws with, read from the page so there is one source for them. */
 export interface Ink {
-  base: RGB;
-  mantle: RGB;
   surface0: RGB;
   surface1: RGB;
   overlay1: RGB;
-  peach: RGB;
-  green: RGB;
 }
 
 function parseHex(hex: string, fallback: RGB): RGB {
@@ -20,13 +16,9 @@ export function readInk(el: Element): Ink {
   const style = getComputedStyle(el);
   const token = (name: string, fallback: RGB) => parseHex(style.getPropertyValue(name), fallback);
   return {
-    base: token("--base", [30, 30, 46]),
-    mantle: token("--mantle", [24, 24, 37]),
     surface0: token("--surface0", [49, 50, 68]),
     surface1: token("--surface1", [69, 71, 90]),
     overlay1: token("--overlay1", [127, 132, 156]),
-    peach: token("--peach", [250, 179, 135]),
-    green: token("--green", [166, 227, 161]),
   };
 }
 

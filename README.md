@@ -33,13 +33,7 @@ bun run snapshot:repos
 
 ### Hero backdrop
 
-What is drawn behind the hero is still being chosen. `src/components/sections/hero-backdrop` holds the options, and the bar at the foot of the home page switches between them, as do the number keys, the arrow keys and `?hero=<name>`. Once one is chosen, delete the other scenes, `picker.tsx` and `picker.css`.
-
-One option draws the last year of the GitHub contribution calendar from the copy saved in `src/snapshots/github-contributions.json`. Refresh that copy with:
-
-```bash
-bun run snapshot:contributions
-```
+A slow field of monospace glyphs moves behind the hero. It lives in `src/components/sections/hero-backdrop`; DESIGN.md has the rules it keeps.
 
 ## SSH
 
