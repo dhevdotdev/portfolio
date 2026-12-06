@@ -62,6 +62,7 @@ export interface LinkItem {
   label: string;
   url: string;
   icon: string;
+  personal?: boolean;
 }
 
 export interface Links {
