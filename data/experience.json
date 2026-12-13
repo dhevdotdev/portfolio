@@ -18,7 +18,7 @@
           "end": "Jul 2026"
         }
       ],
-      "description": "Run Vegrow's AWS infrastructure, deploy pipeline and observability. Built the internal platform that lets AI coding agents build, test and ship in cloud sandboxes. Also ship product work in the finance systems, including procure-to-pay, vendor payouts, tax deduction and Zoho Books sync, in Rails, Go and TypeScript."
+      "description": "Full-stack work in TypeScript and Go on finance and payments systems, the AWS infrastructure they run on, and the platform that lets AI coding agents build and test in cloud sandboxes."
     },
     {
       "company": "Samsung R&D (SRI-B)",
@@ -26,7 +26,7 @@
       "role": "Magpie Intern",
       "start": "Jun 2023",
       "end": "Aug 2023",
-      "description": "Built a React-based configuration system for Voice Intelligence testing, creating 8+ reusable components that reduced manual configuration effort by 60%."
+      "description": "Built a React configuration system for the Voice Intelligence testing framework, with reusable form components that reduced manual setup."
     }
   ]
 }

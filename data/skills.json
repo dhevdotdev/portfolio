@@ -1,12 +1,11 @@
 {
   "groups": [
-    { "label": "primary", "items": ["TypeScript", "Java"] },
-    { "label": "languages", "items": ["JavaScript", "Go", "Python"] },
-    { "label": "frameworks", "items": ["React", "Rails", "Spring Boot"] },
+    { "label": "primary", "items": ["TypeScript", "Go"] },
+    { "label": "languages", "items": ["JavaScript", "Python", "Java"] },
+    { "label": "frameworks", "items": ["React", "Node.js", "FastAPI"] },
     { "label": "cloud", "items": ["AWS", "Docker", "Kubernetes", "Terraform"] },
     { "label": "cicd", "items": ["GitHub Actions", "Jenkins"] },
-    { "label": "data", "items": ["PostgreSQL", "MongoDB", "Kafka"] },
-    { "label": "observability", "items": ["Sentry", "OpenTelemetry"] },
-    { "label": "exploring", "items": ["Android"] }
+    { "label": "data", "items": ["PostgreSQL", "MySQL", "MongoDB", "Kafka"] },
+    { "label": "observability", "items": ["Sentry", "OpenTelemetry"] }
   ]
 }
