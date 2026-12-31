@@ -1,8 +1,13 @@
-# Dhev Sabharish — dhev.dev
+# Dhev Sabharish
 
-Full-stack engineer, TypeScript and Go. Chennai, India.
+> Full-stack engineer working in TypeScript and Go. Chennai, India.
 
-- Site: https://dhev.dev
-- Resume: https://dhev.dev/resume.pdf
-- GitHub: https://github.com/dhevdotdev
-- LinkedIn: https://linkedin.com/in/dhev-s
+## Profile
+
+- [Website](https://dhev.dev): work, education, stack and repositories on one page
+- [Resume](https://dhev.dev/resume.pdf): PDF
+
+## Elsewhere
+
+- [GitHub](https://github.com/dhevdotdev): public repositories
+- [LinkedIn](https://www.linkedin.com/in/dhev-s/): work history
