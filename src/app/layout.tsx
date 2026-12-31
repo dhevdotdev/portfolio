@@ -41,6 +41,7 @@ export function generateMetadata(): Metadata {
       description,
     },
     robots: { index: true, follow: true },
+    verification: { google: "L4uKV8jxfxX3Ln7l0M-OPRpP3su_ah0B7TvNpVmLmBI" },
   };
 }
 
